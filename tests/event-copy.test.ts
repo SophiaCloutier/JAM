@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import { eventCopy } from '../src/event-copy.ts';
+import { eventCopy, type CopyEvent } from '../src/event-copy.ts';
 
 /*
- * Testing strategy (fetch is mocked; no network)
+ * Testing strategy (fetch and the access token are faked; no network, no Google credentials)
  *
- * eventCopy(tag)
+ * eventCopy(event, token)
  *   partition on configuration:
- *     - no API key or model: template, fetch never called
- *     - key and model set: one call to Chat Completions
+ *     - project or model missing: template, fetch never called
+ *     - project and model set: one call to Vertex AI generateContent
+ *     - location: global host vs regional host
  *   partition on the response:
  *     - 200 with valid copy: model copy is returned
  *     - HTTP error (500)
+ *     - no access token (credentials missing): the token source throws
  *     - timeout (the request is aborted)
  *     - content that is not JSON
  *     - a field over its length limit
@@ -20,22 +22,34 @@ import { eventCopy } from '../src/event-copy.ts';
 type Copy = { title: string; description: string; inviteBlurb: string };
 
 const realFetch = globalThis.fetch;
-const savedEnv = { key: process.env.OPENAI_API_KEY, model: process.env.OPENAI_MODEL };
+const ENV = ['GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GEMINI_MODEL'] as const;
+const savedEnv = Object.fromEntries(ENV.map(k => [k, process.env[k]]));
+const token = async () => 'test-token';
 
-/** The template copy for a tag, read with the model switched off. */
-async function template(tag: string): Promise<Copy> {
-  const key = process.env.OPENAI_API_KEY;
-  delete process.env.OPENAI_API_KEY;
+// Saturday 28 November 2026, 5–7 pm Boston time.
+const event: CopyEvent = {
+  tag: 'drawing',
+  venue: 'Sample café: Mass Ave Corner',
+  area: 'Campus',
+  start: Date.UTC(2026, 10, 28, 22),
+  end: Date.UTC(2026, 10, 29, 0),
+  size: 5,
+};
+
+/** The template copy for the event, read with Gemini switched off. */
+async function template(): Promise<Copy> {
+  const model = process.env.GEMINI_MODEL;
+  delete process.env.GEMINI_MODEL;
   try {
-    return await eventCopy(tag);
+    return await eventCopy(event, token);
   } finally {
-    process.env.OPENAI_API_KEY = key;
+    process.env.GEMINI_MODEL = model;
   }
 }
 
-/** A Chat Completions response whose message content is `content`. */
-function completion(content: string, status = 200) {
-  return new Response(JSON.stringify({ choices: [{ message: { content } }] }), {
+/** A generateContent response whose first candidate's text is `text`. */
+function generated(text: string, status = 200) {
+  return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), {
     status,
     headers: { 'Content-Type': 'application/json' },
   });
@@ -55,60 +69,93 @@ const goodCopy: Copy = {
 };
 
 beforeEach(() => {
-  process.env.OPENAI_API_KEY = 'test-key';
-  process.env.OPENAI_MODEL = 'test-model';
+  process.env.GOOGLE_CLOUD_PROJECT = 'test-project';
+  process.env.GOOGLE_CLOUD_LOCATION = 'global';
+  process.env.GEMINI_MODEL = 'test-model';
+  spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
   mock.restore();
-  if (savedEnv.key === undefined) delete process.env.OPENAI_API_KEY;
-  else process.env.OPENAI_API_KEY = savedEnv.key;
-  if (savedEnv.model === undefined) delete process.env.OPENAI_MODEL;
-  else process.env.OPENAI_MODEL = savedEnv.model;
+  for (const k of ENV) {
+    if (savedEnv[k] === undefined) delete process.env[k];
+    else process.env[k] = savedEnv[k];
+  }
 });
 
 describe('configuration', () => {
-  // covers: no API key or model
-  test('without an API key and model the template is used and nothing is fetched', async () => {
-    const fake = mockFetch(async () => completion(JSON.stringify(goodCopy)));
-    delete process.env.OPENAI_API_KEY;
-    delete process.env.OPENAI_MODEL;
+  // covers: project or model missing
+  test('without a project or a model the template is used and nothing is fetched', async () => {
+    const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
+    delete process.env.GEMINI_MODEL;
+    expect((await eventCopy(event, token)).title).toBe('Make time for drawing');
 
-    const copy = await eventCopy('drawing');
+    process.env.GEMINI_MODEL = 'test-model';
+    delete process.env.GOOGLE_CLOUD_PROJECT;
+    expect((await eventCopy(event, token)).title).toBe('Make time for drawing');
 
     expect(fake).not.toHaveBeenCalled();
-    expect(copy.title).toBe('Make time for drawing');
+  });
+
+  // covers: regional location
+  test('a regional location uses that region’s host', async () => {
+    process.env.GOOGLE_CLOUD_LOCATION = 'us-central1';
+    const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
+    await eventCopy(event, token);
+    expect(fake.mock.calls[0][0]).toBe(
+      'https://us-central1-aiplatform.googleapis.com/v1/projects/test-project/locations/us-central1/publishers/google/models/test-model:generateContent',
+    );
   });
 });
 
 describe('successful response', () => {
-  // covers: key and model set; 200 with valid copy
-  test('valid copy from the model is returned, and the request carries the tag only as data', async () => {
-    const fake = mockFetch(async () => completion(JSON.stringify(goodCopy)));
+  // covers: project and model set; global host; 200 with valid copy
+  test('valid copy is returned; the request is authorized with the token and carries the event only as data', async () => {
+    const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
 
-    expect(await eventCopy('drawing')).toEqual(goodCopy);
+    expect(await eventCopy(event, token)).toEqual(goodCopy);
 
     expect(fake).toHaveBeenCalledTimes(1);
     const [url, init] = fake.mock.calls[0];
-    expect(url).toBe('https://api.openai.com/v1/chat/completions');
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer test-key');
+    expect(url).toBe(
+      'https://aiplatform.googleapis.com/v1/projects/test-project/locations/global/publishers/google/models/test-model:generateContent',
+    );
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer test-token');
 
     const body = JSON.parse(init.body as string);
-    expect(body.model).toBe('test-model');
-    expect(body.messages.at(-1)).toEqual({ role: 'user', content: JSON.stringify({ interest: 'drawing' }) });
+    expect(body.generationConfig.responseMimeType).toBe('application/json');
+    expect(JSON.parse(body.contents[0].parts[0].text)).toEqual({
+      interest: 'drawing',
+      venue: 'Sample café: Mass Ave Corner',
+      area: 'Campus',
+      day: 'Saturday, November 28',
+      start: '5:00 PM',
+      end: '7:00 PM',
+      groupSize: 5,
+    });
   });
 });
 
 describe('failures fall back to the template', () => {
   // covers: HTTP error (500)
   test('a 500 response', async () => {
-    mockFetch(async () => completion(JSON.stringify(goodCopy), 500));
-    expect(await eventCopy('drawing')).toEqual(await template('drawing'));
+    mockFetch(async () => generated(JSON.stringify(goodCopy), 500));
+    expect(await eventCopy(event, token)).toEqual(await template());
+  });
+
+  // covers: no access token
+  test('missing credentials', async () => {
+    const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
+    const noCredentials = async () => {
+      throw new Error('Could not load the default credentials.');
+    };
+    expect(await eventCopy(event, noCredentials)).toEqual(await template());
+    expect(fake).not.toHaveBeenCalled();
   });
 
   // covers: timeout
   test('a request that times out', async () => {
-    // eventCopy asks for an 8-second timeout; shorten that timer so the test does not wait 8 seconds.
+    // eventCopy asks for a 15-second timeout; shorten that timer so the test does not wait.
     const timeout = spyOn(AbortSignal, 'timeout').mockImplementation(() => {
       const controller = new AbortController();
       setTimeout(() => controller.abort(new DOMException('The operation timed out.', 'TimeoutError')), 10);
@@ -122,19 +169,19 @@ describe('failures fall back to the template', () => {
         }),
     );
 
-    expect(await eventCopy('drawing')).toEqual(await template('drawing'));
-    expect(timeout).toHaveBeenCalledWith(8000);
+    expect(await eventCopy(event, token)).toEqual(await template());
+    expect(timeout).toHaveBeenCalledWith(15000);
   });
 
   // covers: content that is not JSON
-  test('message content that is not JSON', async () => {
-    mockFetch(async () => completion('Here is your copy: Sketch together!'));
-    expect(await eventCopy('drawing')).toEqual(await template('drawing'));
+  test('content that is not JSON', async () => {
+    mockFetch(async () => generated('Here is your copy: Sketch together!'));
+    expect(await eventCopy(event, token)).toEqual(await template());
   });
 
   // covers: a field over its length limit (title is limited to 90 characters)
   test('a field over its length limit', async () => {
-    mockFetch(async () => completion(JSON.stringify({ ...goodCopy, title: 'x'.repeat(91) })));
-    expect(await eventCopy('drawing')).toEqual(await template('drawing'));
+    mockFetch(async () => generated(JSON.stringify({ ...goodCopy, title: 'x'.repeat(91) })));
+    expect(await eventCopy(event, token)).toEqual(await template());
   });
 });

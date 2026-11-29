@@ -56,7 +56,11 @@ export class EventGeneratingConcept {
     });
 
     // Copy may call a model, so it is produced before the atomic write (mutators must be pure).
-    const copies = await Promise.all(planned.map(e => eventCopy(e.tag)));
+    const copies = await Promise.all(
+      planned.map(e =>
+        eventCopy({ tag: e.tag, venue: e.venue, area: e.area, start: e.start, end: e.end, size: e.members.length }),
+      ),
+    );
 
     return this.state.change(s => {
       s.plans ??= [];
