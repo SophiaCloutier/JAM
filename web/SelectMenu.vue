@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 /** A dropdown styled like DatePicker: a field button that opens a list below it.
  * Arrow keys, Home/End move between options; Enter or Space chooses; Escape or a click outside closes. */
-const props = defineProps<{ modelValue: T; options: Array<{ value: T; label: string }>; id?: string; labelledby?: string }>();
+const props = defineProps<{ modelValue: T; options: Array<{ value: T; label: string; disabled?: boolean }>; id?: string; labelledby?: string }>();
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 
 const open = ref(false);
@@ -20,7 +20,8 @@ async function toggle() {
   open.value = !open.value;
   if (open.value) await focusOption(Math.max(0, props.options.findIndex(o => o.value === props.modelValue)));
 }
-function choose(value: T) {
+function choose(value: T, disabled?: boolean) {
+  if (disabled) return;
   emit('update:modelValue', value);
   open.value = false;
   trigger.value?.focus();
@@ -75,7 +76,8 @@ onBeforeUnmount(() => {
         class="select-option"
         :class="{ selected: option.value === modelValue }"
         :aria-selected="option.value === modelValue"
-        @click="choose(option.value)"
+        :aria-disabled="option.disabled || undefined"
+        @click="choose(option.value, option.disabled)"
         @keydown="onKey($event, i)"
       >
         {{ option.label }}

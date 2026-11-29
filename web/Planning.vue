@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { api } from './api';
 import DatePicker from './DatePicker.vue';
 import SelectMenu from './SelectMenu.vue';
@@ -13,7 +13,9 @@ import {
   suggestedTags,
   didYouMean,
   normalizeTag,
+  reachableAreas,
 } from '../shared/catalog';
+import { ApiError } from './api';
 const emit = defineEmits<{ openInvitations: [] }>();
 type RequestView = {
   request: string;
@@ -33,6 +35,8 @@ const tags = ref<string[]>([]),
   customs = ref<string[]>([]),
   pending = ref(new Set<string>()),
   custom = ref(''),
+  interestError = ref(''),
+  closed = ref<string[]>([]),
   requests = ref<RequestView[]>([]);
 const date = ref(''),
   from = ref('13:00'),
@@ -50,11 +54,18 @@ const open = computed(() => requests.value.filter(r => r.status === 'PENDING' ||
 const latest = computed(() => requests.value[0]);
 const past = computed(() => requests.value.filter(r => !open.value.includes(r)));
 /** Client-side check mirrors the server rule so mistakes show before submitting; the server still decides. */
+const MAX_INTERESTS = 12;
+const reachable = (place: string, miles: number) => reachableAreas(place, miles).length > 0;
 const formProblem = computed(() => {
   if (!tags.value.length) return 'Choose at least one interest first.';
+  if (choice.value && !tags.value.includes(choice.value)) return 'Pick one of your interests, or choose Surprise me.';
   if (!date.value) return 'Choose a date.';
   if (date.value < earliest.value)
     return `Requests need ${LEAD_DAYS} days' notice. Choose ${pretty(earliest.value)} or later.`;
+  if (closed.value.includes(date.value))
+    return `Matching for ${pretty(date.value)} has already happened. Choose a later date.`;
+  if (!reachable(location.value, radius.value))
+    return `There are no JAM spots within ${radius.value} ${radius.value === 1 ? 'mile' : 'miles'} of ${location.value}. Choose a larger distance.`;
   if (
     !from.value ||
     !until.value ||
@@ -94,8 +105,9 @@ function unmatchedMessage(r: RequestView) {
 async function refresh() {
   const [profile, pool] = await Promise.all([
     api<{ profile: { interests: string } }>('/profile/mine'),
-    api<{ pool: { requests: string } }>('/requests/mine'),
+    api<{ pool: { requests: string }; closed: { dates: string } }>('/requests/mine'),
   ]);
+  closed.value = JSON.parse(pool.closed.dates);
   tags.value = JSON.parse(profile.profile.interests);
   rememberCustoms(tags.value);
   requests.value = JSON.parse(pool.pool.requests);
@@ -135,7 +147,19 @@ const choiceOptions = computed(() => [
   ...tags.value.map(t => ({ value: t, label: t })),
 ]);
 const locationOptions = locations.map(l => ({ value: l.name, label: l.name }));
-const radiusOptions = radii.map(r => ({ value: r, label: `${r} ${r === 1 ? 'mile' : 'miles'}` }));
+/** Distances with no meeting area in range are shown but cannot be picked. */
+const radiusOptions = computed(() =>
+  radii.map(r => {
+    const label = `${r} ${r === 1 ? 'mile' : 'miles'}`;
+    return reachable(location.value, r)
+      ? { value: r, label }
+      : { value: r, label: `${label} · no JAM spots this close`, disabled: true };
+  }),
+);
+// Moving "Near" can leave the chosen distance with nothing in range; step up to the nearest distance that works.
+watch(location, place => {
+  if (!reachable(place, radius.value)) radius.value = radii.find(r => reachable(place, r)) ?? radius.value;
+});
 function rememberCustoms(list: string[]) {
   for (const t of list) if (!suggestedTags.includes(t) && !customs.value.includes(t)) customs.value.push(t);
 }
@@ -143,9 +167,13 @@ function rememberCustoms(list: string[]) {
 async function toggleInterest(value: string) {
   if (pending.value.has(value)) return;
   const removing = tags.value.includes(value);
+  interestError.value = '';
+  if (!removing && tags.value.length >= MAX_INTERESTS) {
+    interestError.value = `You can pick up to ${MAX_INTERESTS} interests. Deselect one to add another.`;
+    return;
+  }
   const before = tags.value;
   pending.value.add(value);
-  error.value = '';
   tags.value = removing ? tags.value.filter(t => t !== value) : [...tags.value, value];
   if (removing && choice.value === value) choice.value = '';
   try {
@@ -155,7 +183,10 @@ async function toggleInterest(value: string) {
     rememberCustoms(tags.value);
   } catch (e) {
     tags.value = before;
-    error.value = (e as Error).message;
+    interestError.value =
+      e instanceof ApiError && e.status === 400
+        ? 'Interests must be 2–40 characters and start with a letter.'
+        : (e as Error).message;
   } finally {
     pending.value.delete(value);
   }
@@ -177,14 +208,24 @@ function submit() {
   const day = date.value;
   return act(
     async () => {
-      await api('/requests/submit', {
-        date: day,
-        start: bostonTime(day, from.value),
-        end: bostonTime(day, until.value),
-        selected: choice.value,
-        location: location.value,
-        radius: radius.value,
-      });
+      try {
+        await api('/requests/submit', {
+          date: day,
+          start: bostonTime(day, from.value),
+          end: bostonTime(day, until.value),
+          selected: choice.value,
+          location: location.value,
+          radius: radius.value,
+        });
+      } catch (e) {
+        // The server only says "conflict": refresh to learn whether the date closed or a request is already open.
+        if (!(e instanceof ApiError) || e.status !== 409) throw e;
+        await refresh();
+        if (closed.value.includes(day))
+          throw new Error(`Matching for ${pretty(day)} has already happened. Choose a later date.`);
+        if (open.value.length) throw new Error('You already have an open request. Withdraw it to choose a different date.');
+        throw e;
+      }
       date.value = '';
     },
     `Request saved for ${pretty(day)}. You'll get an invitation if a group forms.`,
@@ -241,7 +282,8 @@ onMounted(() => act(refresh, ''));
           </button>
         </p>
       </form>
-      <p class="selection-count">{{ tags.length }} of 12 selected</p>
+      <p v-if="interestError" class="field-error" role="alert">{{ interestError }}</p>
+      <p class="selection-count">{{ tags.length }} of {{ MAX_INTERESTS }} selected</p>
     </article>
 
     <article class="panel request-panel">
@@ -265,6 +307,9 @@ onMounted(() => act(refresh, ''));
             {{ r.radius }} mi of {{ r.location
             }}<template v-if="r.status === 'MATCHED'"><br />Open Invitations to respond.</template>
           </p>
+          <p v-if="r.status === 'PENDING'" class="form-hint">
+            You can have one request at a time. Withdraw this one to choose a different date.
+          </p>
           <button
             v-if="r.status === 'PENDING'"
             type="button"
@@ -287,7 +332,7 @@ onMounted(() => act(refresh, ''));
         </p>
         <div class="date-field">
           <span id="request-date-label">Date</span>
-          <DatePicker id="request-date" v-model="date" :min="earliest" labelledby="request-date-label" />
+          <DatePicker id="request-date" v-model="date" :min="earliest" :closed="closed" labelledby="request-date-label" />
         </div>
         <div class="time-row">
           <label><span>Free from</span><input id="request-from" v-model="from" type="time" required /></label>

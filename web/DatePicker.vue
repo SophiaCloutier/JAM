@@ -5,7 +5,7 @@ import { addDays, leadDays, localDay } from '../shared/catalog';
 /** A month calendar for choosing one date. Days you can pick are outlined boxes that change color on hover;
  * days before `min` are faded text with no box. Weekends look like every other day.
  * The value is a YYYY-MM-DD string, like an <input type="date">. */
-const props = defineProps<{ modelValue: string; min: string; id?: string; labelledby?: string }>();
+const props = defineProps<{ modelValue: string; min: string; closed?: string[]; id?: string; labelledby?: string }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -49,7 +49,8 @@ const cells = computed(() => {
     return {
       day,
       number: i + 1,
-      available: day >= props.min,
+      available: day >= props.min && !props.closed?.includes(day),
+      closed: day >= props.min && !!props.closed?.includes(day),
       selected: day === props.modelValue,
       today: day === today,
       label: format(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
@@ -89,6 +90,8 @@ async function onKey(event: KeyboardEvent, day: string) {
   event.preventDefault();
   const next = addDays(day, steps[event.key]);
   if (next < props.min) return;
+  // Closed days are disabled buttons and cannot take focus; stay put rather than lose focus.
+  if (props.closed?.includes(next)) return;
   month.value = firstOfMonth(next);
   await focus(next);
 }
@@ -158,12 +161,13 @@ onBeforeUnmount(() => {
             v-else
             type="button"
             class="calendar-day"
-            :class="{ selected: cell.selected, today: cell.today }"
+            :class="{ selected: cell.selected, today: cell.today, closed: cell.closed }"
             :data-day="cell.day"
             :disabled="!cell.available"
             :tabindex="cell.day === focusDay ? 0 : -1"
             :aria-pressed="cell.selected"
-            :aria-label="cell.available ? cell.label : `${cell.label}, not available`"
+            :aria-label="cell.available ? cell.label : cell.closed ? `${cell.label}, already matched` : `${cell.label}, not available`"
+            :title="cell.closed ? 'Matching for this date has already happened' : undefined"
             @click="choose(cell.day)"
             @keydown="onKey($event, cell.day)"
           >
@@ -172,7 +176,10 @@ onBeforeUnmount(() => {
         </template>
       </div>
 
-      <p class="calendar-hint">Outlined days can be chosen. Requests need {{ leadDays }} days' notice.</p>
+      <p class="calendar-hint">
+        Outlined days can be chosen. Requests need {{ leadDays }} days' notice.
+        <template v-if="cells.some(c => c?.closed)">Crossed-out days have already been matched.</template>
+      </p>
     </div>
   </div>
 </template>

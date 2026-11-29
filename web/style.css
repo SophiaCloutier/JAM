@@ -139,6 +139,10 @@ h1, h2, h3, p { margin-top: 0; }
 .calendar-day:hover:not(:disabled) { border-color: var(--merlot); color: var(--merlot); background: var(--cornflower); transform: translateY(-1px); }
 .calendar-day.selected, .calendar-day.selected:hover:not(:disabled) { border-color: var(--merlot); color: var(--cream); background: var(--merlot); }
 .calendar-day:disabled { border-color: transparent; color: color-mix(in srgb, var(--merlot) 35%, transparent); background: transparent; cursor: default; opacity: 1; }
+.calendar-day.closed { text-decoration: line-through; }
+.select-option[aria-disabled="true"] { color: color-mix(in srgb, var(--merlot) 45%, transparent); cursor: not-allowed; }
+.select-option[aria-disabled="true"]:hover { border-color: transparent; color: color-mix(in srgb, var(--merlot) 45%, transparent); background: transparent; }
+.field-error { margin: 16px 0 0; color: var(--merlot); font-size: .8rem; font-weight: 700; }
 .calendar-day.today { text-decoration: underline; text-underline-offset: 3px; }
 .select-menu { position: relative; }
 .select-list {

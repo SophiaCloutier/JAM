@@ -230,8 +230,10 @@ describe('openDue', () => {
   // covers: forced first run; later runs; request for an already matched date
   test('a date is opened once; later requests for it are refused and re-running opens nothing', async () => {
     await ask('a');
+    expect(JSON.parse((await matching._closed({})).dates)).toEqual([]);
     expect(await openDates(true)).toEqual([SATURDAY]);
     expect(await openDates(true)).toEqual([]);
+    expect(JSON.parse((await matching._closed({})).dates)).toEqual([SATURDAY]); // the date picker rules it out
 
     // Still Thursday, so Saturday passes the lead-time rule, but its matching has already run.
     await expect(ask('b')).rejects.toBeInstanceOf(SlotUnavailable);

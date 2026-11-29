@@ -73,3 +73,7 @@ Decisions made where the brief was open:
 - **Related-category fallback** in planning: when a cluster cannot be seated, offer spare seats at an event with a related tag. This is deliberately not done now, so that EventGenerating stays free of similarity.
 - **History-aware matching**: prefer mixing people who have not met recently, or reuniting groups who enjoyed an event.
 - Backfill after declines and the 24-hour response window remain open (see Increment 3).
+
+## Explaining why a JAM can't be requested
+
+The HTTP policy only exposes refusal categories (`INVALID_REQUEST`, `CONFLICT`), never the concept's message, so every server-only refusal used to show "We could not complete that." Rather than work around the policy, the request form now checks every `Matching.submit` rule before submitting, using the same shared catalog code, and the server stays the final authority. Two rules needed data the client lacked. Unreachable distances are computed from `reachableAreas` and disabled in the "Within" list, and changing "Near" steps up to the nearest distance that works. Dates whose matching has already run come from a new `Matching._closed` query, exposed with "my requests", and are crossed out in the calendar. If the server still answers `CONFLICT`, for example when matching runs while the form is open, the page refreshes and names the cause. Choosing a 13th interest is refused in the browser with "You can pick up to 12 interests" instead of a failed request, and interest errors show inside the interests panel.

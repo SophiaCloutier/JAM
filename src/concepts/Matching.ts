@@ -404,6 +404,10 @@ export class MatchingConcept {
       ),
     };
   }
+  /** Dates whose matching has run; new requests for them are refused. */
+  async _closed(_: Record<string, never>) {
+    return { dates: JSON.stringify((await this.state.read()).opened) };
+  }
   async _opened({ run }: { run: string }) {
     return ((await this.state.read()).runs.find(r => r.run === run)?.dates ?? []).map(date => ({ date }));
   }

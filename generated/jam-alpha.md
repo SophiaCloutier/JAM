@@ -137,6 +137,7 @@ Defined in [Matching](../design/concepts/Matching.md), line 1.
 #### Queries
 
 - `_mine(user: User) : one (requests: String)`
+- `_closed() : one (dates: String)`
 - `_opened(run: Run) : many (date: String)`
 - `_chosen(date: String) : one (candidates: String)`
 - `_profile(date: String) : one (candidates: String)`
@@ -185,7 +186,7 @@ _the authored explanation; this section records the generated shape._
 ### admin event list
 
 Authored path: `Meetups.AdminEvents`.
-- Covered by [JAM application](../design/compositions/Application.md), line 95.
+- Covered by [JAM application](../design/compositions/Application.md), line 96.
 
 ```former
 Former "admin event list" — inputs (); bindings (events); promises exactly one record — forms:
@@ -194,10 +195,22 @@ Former "admin event list" — inputs (); bindings (events); promises exactly one
     events
 ```
 
+### closed dates
+
+Authored path: `Meetups.ClosedDates`.
+- Covered by [JAM application](../design/compositions/Application.md), line 34.
+
+```former
+Former "closed dates" — inputs (); bindings (dates); promises exactly one record — forms:
+  a record of
+    where Matching._closed () has (dates)
+    dates
+```
+
 ### my event details
 
 Authored path: `Meetups.MyEvents`.
-- Covered by [JAM application](../design/compositions/Application.md), line 94.
+- Covered by [JAM application](../design/compositions/Application.md), line 95.
 
 ```former
 Former "my event details" — inputs (user); bindings (event, details); promises exactly one record — forms:
@@ -224,7 +237,7 @@ Former "my interests" — inputs (user); bindings (interests); promises exactly 
 ### my invitations
 
 Authored path: `Invitations.MyInbox`.
-- Covered by [JAM application](../design/compositions/Application.md), line 71.
+- Covered by [JAM application](../design/compositions/Application.md), line 72.
 
 ```former
 Former "my invitations" — inputs (user); bindings (invitations); promises exactly one record — forms:
@@ -270,8 +283,8 @@ then
 ### Invitations.Accept
 
 Authored path: `Invitations.Accept`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 78.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 79.
 
 ```reaction
 when RequestBoundary.request (invitation, path: "/invitations/accept", requestId, session)
@@ -282,8 +295,8 @@ then
 ### Invitations.Accept#2
 
 Authored path: `Invitations.Accept`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 78.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 79.
 
 ```reaction
 when Sessioning.current (session, user), asked by Invitations.Accept
@@ -296,8 +309,8 @@ then
 ### Invitations.Accept#3
 
 Authored path: `Invitations.Accept`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 78.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 79.
 
 ```reaction
 when Inviting.accept (invitation, invitee: user, event), asked by Invitations.Accept#2
@@ -310,8 +323,8 @@ then
 ### Invitations.Cancel
 
 Authored path: `Invitations.Cancel`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 80.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 81.
 
 ```reaction
 when RequestBoundary.request (invitation, path: "/invitations/cancel", requestId, session)
@@ -322,8 +335,8 @@ then
 ### Invitations.Cancel#2
 
 Authored path: `Invitations.Cancel`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 80.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 81.
 
 ```reaction
 when Sessioning.current (session, user), asked by Invitations.Cancel
@@ -336,8 +349,8 @@ then
 ### Invitations.Cancel#3
 
 Authored path: `Invitations.Cancel`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 80.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 81.
 
 ```reaction
 when Inviting.cancel (invitation, invitee: user, event), asked by Invitations.Cancel#2
@@ -350,8 +363,8 @@ then
 ### Invitations.Decline
 
 Authored path: `Invitations.Decline`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 79.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 80.
 
 ```reaction
 when RequestBoundary.request (invitation, path: "/invitations/decline", requestId, session)
@@ -362,8 +375,8 @@ then
 ### Invitations.Decline#2
 
 Authored path: `Invitations.Decline`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 79.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 80.
 
 ```reaction
 when Sessioning.current (session, user), asked by Invitations.Decline
@@ -376,8 +389,8 @@ then
 ### Invitations.Decline#3
 
 Authored path: `Invitations.Decline`.
-- Covered by [JAM application](../design/compositions/Application.md), line 72.
-- Covered by [JAM application](../design/compositions/Application.md), line 79.
+- Covered by [JAM application](../design/compositions/Application.md), line 73.
+- Covered by [JAM application](../design/compositions/Application.md), line 80.
 
 ```reaction
 when Inviting.decline (invitation, invitee: user, event), asked by Invitations.Decline#2
@@ -390,8 +403,8 @@ then
 ### Invitations.Inbox
 
 Authored path: `Invitations.Inbox`.
-- Covered by [JAM application](../design/compositions/Application.md), line 71.
-- Covered by [JAM application](../design/compositions/Application.md), line 77.
+- Covered by [JAM application](../design/compositions/Application.md), line 72.
+- Covered by [JAM application](../design/compositions/Application.md), line 78.
 
 ```reaction
 when RequestBoundary.request (path: "/invitations/mine", requestId, session)
@@ -402,8 +415,8 @@ then
 ### Invitations.Inbox#2
 
 Authored path: `Invitations.Inbox`.
-- Covered by [JAM application](../design/compositions/Application.md), line 71.
-- Covered by [JAM application](../design/compositions/Application.md), line 77.
+- Covered by [JAM application](../design/compositions/Application.md), line 72.
+- Covered by [JAM application](../design/compositions/Application.md), line 78.
 
 ```reaction
 when Sessioning.current (session, user), asked by Invitations.Inbox
@@ -416,8 +429,8 @@ then
 ### Meetups.Admin
 
 Authored path: `Meetups.Admin`.
-- Covered by [JAM application](../design/compositions/Application.md), line 95.
-- Covered by [JAM application](../design/compositions/Application.md), line 100.
+- Covered by [JAM application](../design/compositions/Application.md), line 96.
+- Covered by [JAM application](../design/compositions/Application.md), line 101.
 
 ```reaction
 when RequestBoundary.request (path: "/admin/events", requestId, session)
@@ -428,8 +441,8 @@ then
 ### Meetups.Admin#2
 
 Authored path: `Meetups.Admin`.
-- Covered by [JAM application](../design/compositions/Application.md), line 95.
-- Covered by [JAM application](../design/compositions/Application.md), line 100.
+- Covered by [JAM application](../design/compositions/Application.md), line 96.
+- Covered by [JAM application](../design/compositions/Application.md), line 101.
 
 ```reaction
 when Sessioning.authorize (session, user), asked by Meetups.Admin
@@ -442,7 +455,7 @@ then
 ### Meetups.AdminCancelled
 
 Authored path: `Meetups.AdminCancelled`.
-- Covered by [JAM application](../design/compositions/Application.md), line 96.
+- Covered by [JAM application](../design/compositions/Application.md), line 97.
 
 ```reaction
 when EventGenerating.cancel (event, group)
@@ -453,7 +466,7 @@ then
 ### Meetups.AdminCancelled#2
 
 Authored path: `Meetups.AdminCancelled`.
-- Covered by [JAM application](../design/compositions/Application.md), line 96.
+- Covered by [JAM application](../design/compositions/Application.md), line 97.
 
 ```reaction
 when Matching.close (cluster: group), asked by Meetups.AdminCancelled
@@ -466,7 +479,7 @@ then
 ### Meetups.CancelDue
 
 Authored path: `Meetups.CancelDue`.
-- Covered by [JAM application](../design/compositions/Application.md), line 89.
+- Covered by [JAM application](../design/compositions/Application.md), line 90.
 
 ```reaction
 when EventGenerating.reviewDue (review)
@@ -479,8 +492,8 @@ then
 ### Meetups.CancelEvent
 
 Authored path: `Meetups.CancelEvent`.
-- Covered by [JAM application](../design/compositions/Application.md), line 96.
-- Covered by [JAM application](../design/compositions/Application.md), line 102.
+- Covered by [JAM application](../design/compositions/Application.md), line 97.
+- Covered by [JAM application](../design/compositions/Application.md), line 103.
 
 ```reaction
 when RequestBoundary.request (event, path: "/admin/cancel", requestId, session)
@@ -491,8 +504,8 @@ then
 ### Meetups.CancelEvent#2
 
 Authored path: `Meetups.CancelEvent`.
-- Covered by [JAM application](../design/compositions/Application.md), line 96.
-- Covered by [JAM application](../design/compositions/Application.md), line 102.
+- Covered by [JAM application](../design/compositions/Application.md), line 97.
+- Covered by [JAM application](../design/compositions/Application.md), line 103.
 
 ```reaction
 when Sessioning.authorize (session, user), asked by Meetups.CancelEvent
@@ -505,8 +518,8 @@ then
 ### Meetups.CancelEvent#3
 
 Authored path: `Meetups.CancelEvent`.
-- Covered by [JAM application](../design/compositions/Application.md), line 96.
-- Covered by [JAM application](../design/compositions/Application.md), line 102.
+- Covered by [JAM application](../design/compositions/Application.md), line 97.
+- Covered by [JAM application](../design/compositions/Application.md), line 103.
 
 ```reaction
 when EventGenerating.cancel (event), asked by Meetups.CancelEvent#2
@@ -519,7 +532,7 @@ then
 ### Meetups.CancelInvitations
 
 Authored path: `Meetups.CancelInvitations`.
-- Covered by [JAM application](../design/compositions/Application.md), line 86.
+- Covered by [JAM application](../design/compositions/Application.md), line 87.
 
 ```reaction
 when EventGenerating.review (event, status: "CANCELLED")
@@ -530,7 +543,7 @@ then
 ### Meetups.CloseAtCutoff
 
 Authored path: `Meetups.CloseAtCutoff`.
-- Covered by [JAM application](../design/compositions/Application.md), line 85.
+- Covered by [JAM application](../design/compositions/Application.md), line 86.
 
 ```reaction
 when EventGenerating.review (group, locked: true)
@@ -541,7 +554,7 @@ then
 ### Meetups.CloseReviewed
 
 Authored path: `Meetups.CloseReviewed`.
-- Covered by [JAM application](../design/compositions/Application.md), line 90.
+- Covered by [JAM application](../design/compositions/Application.md), line 91.
 
 ```reaction
 when EventGenerating.reviewDue (review)
@@ -554,7 +567,7 @@ then
 ### Meetups.Confirm
 
 Authored path: `Meetups.Confirm`.
-- Covered by [JAM application](../design/compositions/Application.md), line 83.
+- Covered by [JAM application](../design/compositions/Application.md), line 84.
 
 ```reaction
 when Inviting.accept (event)
@@ -567,8 +580,8 @@ then
 ### Meetups.Events
 
 Authored path: `Meetups.Events`.
-- Covered by [JAM application](../design/compositions/Application.md), line 94.
-- Covered by [JAM application](../design/compositions/Application.md), line 99.
+- Covered by [JAM application](../design/compositions/Application.md), line 95.
+- Covered by [JAM application](../design/compositions/Application.md), line 100.
 
 ```reaction
 when RequestBoundary.request (path: "/events/mine", requestId, session)
@@ -579,8 +592,8 @@ then
 ### Meetups.Events#2
 
 Authored path: `Meetups.Events`.
-- Covered by [JAM application](../design/compositions/Application.md), line 94.
-- Covered by [JAM application](../design/compositions/Application.md), line 99.
+- Covered by [JAM application](../design/compositions/Application.md), line 95.
+- Covered by [JAM application](../design/compositions/Application.md), line 100.
 
 ```reaction
 when Sessioning.current (session, user), asked by Meetups.Events
@@ -593,7 +606,7 @@ then
 ### Meetups.Finish
 
 Authored path: `Meetups.Finish`.
-- Covered by [JAM application](../design/compositions/Application.md), line 57.
+- Covered by [JAM application](../design/compositions/Application.md), line 58.
 
 ```reaction
 when Matching.assign (stage: "leftover", date)
@@ -604,7 +617,7 @@ then
 ### Meetups.FinishDue
 
 Authored path: `Meetups.FinishDue`.
-- Covered by [JAM application](../design/compositions/Application.md), line 90.
+- Covered by [JAM application](../design/compositions/Application.md), line 91.
 
 ```reaction
 when EventGenerating.reviewDue (review)
@@ -617,7 +630,7 @@ then
 ### Meetups.FinishInvitations
 
 Authored path: `Meetups.FinishInvitations`.
-- Covered by [JAM application](../design/compositions/Application.md), line 86.
+- Covered by [JAM application](../design/compositions/Application.md), line 87.
 
 ```reaction
 when EventGenerating.review (event, status: "DONE")
@@ -628,7 +641,7 @@ then
 ### Meetups.FormChosen
 
 Authored path: `Meetups.FormChosen`.
-- Covered by [JAM application](../design/compositions/Application.md), line 49.
+- Covered by [JAM application](../design/compositions/Application.md), line 50.
 
 ```reaction
 when Matching.openDue (run)
@@ -643,7 +656,7 @@ then
 ### Meetups.FormProfile
 
 Authored path: `Meetups.FormProfile`.
-- Covered by [JAM application](../design/compositions/Application.md), line 55.
+- Covered by [JAM application](../design/compositions/Application.md), line 56.
 
 ```reaction
 when Matching.assign (stage: "profile", date)
@@ -657,7 +670,7 @@ then
 ### Meetups.GenerateForMatch
 
 Authored path: `Meetups.GenerateForMatch`.
-- Covered by [JAM application](../design/compositions/Application.md), line 61.
+- Covered by [JAM application](../design/compositions/Application.md), line 62.
 
 ```reaction
 when Matching.finish ()
@@ -670,7 +683,7 @@ then
 ### Meetups.InviteParticipants
 
 Authored path: `Meetups.InviteParticipants`.
-- Covered by [JAM application](../design/compositions/Application.md), line 67.
+- Covered by [JAM application](../design/compositions/Application.md), line 68.
 
 ```reaction
 when EventGenerating.plan (plan)
@@ -684,7 +697,7 @@ then
 ### Meetups.JoinChosen
 
 Authored path: `Meetups.JoinChosen`.
-- Covered by [JAM application](../design/compositions/Application.md), line 51.
+- Covered by [JAM application](../design/compositions/Application.md), line 52.
 
 ```reaction
 when Matching.form (stage: "chosen", date)
@@ -698,7 +711,7 @@ then
 ### Meetups.JoinLeftovers
 
 Authored path: `Meetups.JoinLeftovers`.
-- Covered by [JAM application](../design/compositions/Application.md), line 56.
+- Covered by [JAM application](../design/compositions/Application.md), line 57.
 
 ```reaction
 when Matching.form (stage: "profile", date)
@@ -712,7 +725,7 @@ then
 ### Meetups.JoinProfile
 
 Authored path: `Meetups.JoinProfile`.
-- Covered by [JAM application](../design/compositions/Application.md), line 53.
+- Covered by [JAM application](../design/compositions/Application.md), line 54.
 
 ```reaction
 when Matching.assign (stage: "chosen", date)
@@ -726,7 +739,7 @@ then
 ### Meetups.LateCancel
 
 Authored path: `Meetups.LateCancel`.
-- Covered by [JAM application](../design/compositions/Application.md), line 85.
+- Covered by [JAM application](../design/compositions/Application.md), line 86.
 
 ```reaction
 when Inviting.cancel (request)
@@ -738,7 +751,7 @@ then
 
 Authored path: `Meetups.Mine`.
 - Covered by [JAM application](../design/compositions/Application.md), line 33.
-- Covered by [JAM application](../design/compositions/Application.md), line 37.
+- Covered by [JAM application](../design/compositions/Application.md), line 38.
 
 ```reaction
 when RequestBoundary.request (path: "/requests/mine", requestId, session)
@@ -750,20 +763,20 @@ then
 
 Authored path: `Meetups.Mine`.
 - Covered by [JAM application](../design/compositions/Application.md), line 33.
-- Covered by [JAM application](../design/compositions/Application.md), line 37.
+- Covered by [JAM application](../design/compositions/Application.md), line 38.
 
 ```reaction
 when Sessioning.current (session, user), asked by Meetups.Mine
 where
   earlier, RequestBoundary.request (path: "/requests/mine", requestId, session)
 then
-  RequestBoundary.respond (pool: former "my requests" with (user), requestId)
+  RequestBoundary.respond (closed: former "closed dates", pool: former "my requests" with (user), requestId)
 ```
 
 ### Meetups.ReconcileClosedEvent
 
 Authored path: `Meetups.ReconcileClosedEvent`.
-- Covered by [JAM application](../design/compositions/Application.md), line 91.
+- Covered by [JAM application](../design/compositions/Application.md), line 92.
 
 ```reaction
 when Inviting.closeEvent (event)
@@ -776,7 +789,7 @@ then
 ### Meetups.ReconsiderCancellation
 
 Authored path: `Meetups.ReconsiderCancellation`.
-- Covered by [JAM application](../design/compositions/Application.md), line 84.
+- Covered by [JAM application](../design/compositions/Application.md), line 85.
 
 ```reaction
 when Inviting.cancel (event)
@@ -789,7 +802,7 @@ then
 ### Meetups.RecoverDeliveries
 
 Authored path: `Meetups.RecoverDeliveries`.
-- Covered by [JAM application](../design/compositions/Application.md), line 67.
+- Covered by [JAM application](../design/compositions/Application.md), line 68.
 
 ```reaction
 when Matching.openDue ()
@@ -803,7 +816,7 @@ then
 ### Meetups.RecoverDrafts
 
 Authored path: `Meetups.RecoverDrafts`.
-- Covered by [JAM application](../design/compositions/Application.md), line 66.
+- Covered by [JAM application](../design/compositions/Application.md), line 67.
 
 ```reaction
 when Matching.openDue ()
@@ -816,8 +829,8 @@ then
 ### Meetups.Run
 
 Authored path: `Meetups.Run`.
-- Covered by [JAM application](../design/compositions/Application.md), line 45.
-- Covered by [JAM application](../design/compositions/Application.md), line 101.
+- Covered by [JAM application](../design/compositions/Application.md), line 46.
+- Covered by [JAM application](../design/compositions/Application.md), line 102.
 
 ```reaction
 when RequestBoundary.request (path: "/admin/run", requestId, session)
@@ -828,8 +841,8 @@ then
 ### Meetups.Run#2
 
 Authored path: `Meetups.Run`.
-- Covered by [JAM application](../design/compositions/Application.md), line 45.
-- Covered by [JAM application](../design/compositions/Application.md), line 101.
+- Covered by [JAM application](../design/compositions/Application.md), line 46.
+- Covered by [JAM application](../design/compositions/Application.md), line 102.
 
 ```reaction
 when Sessioning.authorize (session, user), asked by Meetups.Run
@@ -840,8 +853,8 @@ then
 ### Meetups.Run#3
 
 Authored path: `Meetups.Run`.
-- Covered by [JAM application](../design/compositions/Application.md), line 45.
-- Covered by [JAM application](../design/compositions/Application.md), line 101.
+- Covered by [JAM application](../design/compositions/Application.md), line 46.
+- Covered by [JAM application](../design/compositions/Application.md), line 102.
 
 ```reaction
 when Matching.openDue (force: true, run), asked by Meetups.Run#2
@@ -854,7 +867,7 @@ then
 ### Meetups.SayNo
 
 Authored path: `Meetups.SayNo`.
-- Covered by [JAM application](../design/compositions/Application.md), line 84.
+- Covered by [JAM application](../design/compositions/Application.md), line 85.
 
 ```reaction
 when Inviting.decline (request)
@@ -865,7 +878,7 @@ then
 ### Meetups.SettlePlan
 
 Authored path: `Meetups.SettlePlan`.
-- Covered by [JAM application](../design/compositions/Application.md), line 68.
+- Covered by [JAM application](../design/compositions/Application.md), line 69.
 
 ```reaction
 when EventGenerating.plan (date, plan)
@@ -879,7 +892,7 @@ then
 
 Authored path: `Meetups.Submit`.
 - Covered by [JAM application](../design/compositions/Application.md), line 30.
-- Covered by [JAM application](../design/compositions/Application.md), line 38.
+- Covered by [JAM application](../design/compositions/Application.md), line 39.
 
 ```reaction
 when RequestBoundary.request (date, end, location, path: "/requests/submit", radius, requestId, selected, session, start)
@@ -891,7 +904,7 @@ then
 
 Authored path: `Meetups.Submit`.
 - Covered by [JAM application](../design/compositions/Application.md), line 30.
-- Covered by [JAM application](../design/compositions/Application.md), line 38.
+- Covered by [JAM application](../design/compositions/Application.md), line 39.
 
 ```reaction
 when Sessioning.current (session, user), asked by Meetups.Submit
@@ -906,7 +919,7 @@ then
 
 Authored path: `Meetups.Submit`.
 - Covered by [JAM application](../design/compositions/Application.md), line 30.
-- Covered by [JAM application](../design/compositions/Application.md), line 38.
+- Covered by [JAM application](../design/compositions/Application.md), line 39.
 
 ```reaction
 when Matching.submit (date, end, interests, location, radius, selected, start, user, request), asked by Meetups.Submit#2
@@ -920,7 +933,7 @@ then
 
 Authored path: `Meetups.Withdraw`.
 - Covered by [JAM application](../design/compositions/Application.md), line 33.
-- Covered by [JAM application](../design/compositions/Application.md), line 39.
+- Covered by [JAM application](../design/compositions/Application.md), line 40.
 
 ```reaction
 when RequestBoundary.request (path: "/requests/withdraw", request, requestId, session)
@@ -932,7 +945,7 @@ then
 
 Authored path: `Meetups.Withdraw`.
 - Covered by [JAM application](../design/compositions/Application.md), line 33.
-- Covered by [JAM application](../design/compositions/Application.md), line 39.
+- Covered by [JAM application](../design/compositions/Application.md), line 40.
 
 ```reaction
 when Sessioning.current (session, user), asked by Meetups.Withdraw
@@ -946,7 +959,7 @@ then
 
 Authored path: `Meetups.Withdraw`.
 - Covered by [JAM application](../design/compositions/Application.md), line 33.
-- Covered by [JAM application](../design/compositions/Application.md), line 39.
+- Covered by [JAM application](../design/compositions/Application.md), line 40.
 
 ```reaction
 when Matching.withdraw (request, user), asked by Meetups.Withdraw#2

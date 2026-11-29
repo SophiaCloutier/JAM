@@ -176,6 +176,9 @@ export type JamWire = {
       "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["current"]>[0], ["session"]>>;
     };
     output: {
+      "closed": {
+        "dates": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_closed"]>>>, ["dates"]>>;
+      };
       "pool": {
         "requests": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_mine"]>>>, ["requests"]>>;
       };
@@ -349,6 +352,9 @@ export type JamWireHttp = {
   "/requests/mine": {
     input: Record<string, never>;
     output: {
+      "closed": {
+        "dates": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_closed"]>>>, ["dates"]>>;
+      };
       "pool": {
         "requests": Jsonify<AtPath<QueryRow<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["_mine"]>>>, ["requests"]>>;
       };

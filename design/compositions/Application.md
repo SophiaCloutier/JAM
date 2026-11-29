@@ -31,7 +31,8 @@ A user [submits a request](reaction:Meetups.Submit) for a date at least two cale
 an optional chosen interest ("Surprise me" sends an empty choice), a starting location and a travel distance. Submit reads the
 user's profile interests at that moment and passes them to Matching as opaque data. A waiting request can be
 [withdrawn](reaction:Meetups.Withdraw). [My requests](reaction:Meetups.Mine) uses the [request read model](former:Meetups.MyRequests),
-which includes unmatched requests and their reason so the user can choose another date.
+which includes unmatched requests and their reason so the user can choose another date, and the [dates whose matching has
+already run](former:Meetups.ClosedDates) so the date picker can rule them out before submitting.
 
 ```endpoints
 Meetups.Mine at /requests/mine
