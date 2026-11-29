@@ -1,4 +1,4 @@
-import { GoogleAuth } from 'google-auth-library';
+import { GoogleAuth, JWT } from 'google-auth-library';
 
 /** Instructions for the model. The event facts are sent separately, as data. */
 const SYSTEM_PROMPT = [
@@ -19,11 +19,20 @@ type Copy = { title: string; description: string; inviteBlurb: string };
 /** The facts about a planned event that the copy may use. */
 export type CopyEvent = { tag: string; venue: string; area: string; start: number; end: number; size: number };
 
-/** Short-lived access token from Application Default Credentials: GOOGLE_APPLICATION_CREDENTIALS (a service account),
+/** Short-lived access token. GOOGLE_CREDENTIALS_JSON (a service-account key pasted into one variable, for hosts that
+ * only accept environment variables) wins; otherwise Application Default Credentials: GOOGLE_APPLICATION_CREDENTIALS,
  * else `gcloud auth application-default login`, else the Google Cloud metadata server. */
 let auth: GoogleAuth | undefined;
 async function adcToken() {
-  auth ??= new GoogleAuth({ scopes: 'https://www.googleapis.com/auth/cloud-platform' });
+  const scopes = 'https://www.googleapis.com/auth/cloud-platform';
+  const json = process.env.GOOGLE_CREDENTIALS_JSON;
+  if (!auth) {
+    const key = json ? (JSON.parse(json) as { client_email: string; private_key: string }) : undefined;
+    auth = new GoogleAuth({
+      scopes,
+      ...(key ? { authClient: new JWT({ email: key.client_email, key: key.private_key, scopes }) } : {}),
+    });
+  }
   return (await auth.getAccessToken()) ?? '';
 }
 
