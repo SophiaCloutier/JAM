@@ -5,7 +5,7 @@ import { addDays, leadDays, localDay } from '../shared/catalog';
 /** A month calendar for choosing one date. Days you can pick are outlined boxes that change color on hover;
  * days before `min` are faded text with no box. Weekends look like every other day.
  * The value is a YYYY-MM-DD string, like an <input type="date">. */
-const props = defineProps<{ modelValue: string; min: string; closed?: string[]; id?: string; labelledby?: string }>();
+const props = defineProps<{ modelValue: string; min: string; closed?: string[]; id?: string; labelledby?: string; describedby?: string }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -130,6 +130,8 @@ onBeforeUnmount(() => {
       :class="{ placeholder: !modelValue }"
       :aria-expanded="open"
       :aria-labelledby="labelledby ? `${labelledby} ${id}` : undefined"
+      :aria-describedby="describedby"
+      :aria-invalid="describedby ? true : undefined"
       @click="toggle"
     >
       <span>{{ fieldLabel }}</span>

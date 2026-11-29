@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { api } from './api';
 import DatePicker from './DatePicker.vue';
 import SelectMenu from './SelectMenu.vue';
@@ -56,24 +56,30 @@ const past = computed(() => requests.value.filter(r => !open.value.includes(r)))
 /** Client-side check mirrors the server rule so mistakes show before submitting; the server still decides. */
 const MAX_INTERESTS = 12;
 const reachable = (place: string, miles: number) => reachableAreas(place, miles).length > 0;
-const formProblem = computed(() => {
-  if (!tags.value.length) return 'Choose at least one interest first.';
-  if (choice.value && !tags.value.includes(choice.value)) return 'Pick one of your interests, or choose Surprise me.';
-  if (!date.value) return 'Choose a date.';
-  if (date.value < earliest.value)
-    return `Requests need ${LEAD_DAYS} days' notice. Choose ${pretty(earliest.value)} or later.`;
-  if (closed.value.includes(date.value))
-    return `Matching for ${pretty(date.value)} has already happened. Choose a later date.`;
+type Field = 'choice' | 'date' | 'time' | 'radius';
+/** Every client-side problem, keyed by the field to fix. Mirrors Matching.submit's rules; the server still decides. */
+const problems = computed(() => {
+  const found: Partial<Record<Field, string>> = {};
+  if (!tags.value.length) found.choice = 'Pick at least one interest in "Your creative interests" first.';
+  else if (choice.value && !tags.value.includes(choice.value))
+    found.choice = 'Pick one of your interests, or choose Surprise me.';
+  if (!date.value) found.date = 'Choose a date.';
+  else if (date.value < earliest.value)
+    found.date = `Requests need ${LEAD_DAYS} days' notice. Choose ${pretty(earliest.value)} or later.`;
+  else if (closed.value.includes(date.value))
+    found.date = `Matching for ${pretty(date.value)} has already happened. Choose a later date.`;
+  if (!from.value || !until.value) found.time = 'Enter both times.';
+  // Measured on the chosen day (or any day before one is chosen) so daylight-saving days count correctly.
+  else if (bostonTime(date.value || earliest.value, until.value) - bostonTime(date.value || earliest.value, from.value) < EVENT_HOURS * 3600000)
+    found.time = `Give at least ${EVENT_HOURS} hours of free time, ending after it starts.`;
   if (!reachable(location.value, radius.value))
-    return `There are no JAM spots within ${radius.value} ${radius.value === 1 ? 'mile' : 'miles'} of ${location.value}. Choose a larger distance.`;
-  if (
-    !from.value ||
-    !until.value ||
-    bostonTime(date.value, until.value) - bostonTime(date.value, from.value) < EVENT_HOURS * 3600000
-  )
-    return `Give at least ${EVENT_HOURS} hours of free time.`;
-  return '';
+    found.radius = `No JAM spots within ${radius.value} ${radius.value === 1 ? 'mile' : 'miles'} of ${location.value}. Choose a larger distance.`;
+  return found;
 });
+/** Problems stay hidden while the form is being filled in, and appear (and clear as fixed) after a submit attempt. */
+const showProblems = ref(false);
+const problemFor = (field: Field) => (showProblems.value ? problems.value[field] : undefined);
+const problemCount = computed(() => Object.keys(problems.value).length);
 function pretty(day: string) {
   return new Date(`${day}T12:00:00Z`).toLocaleDateString(undefined, {
     weekday: 'short',
@@ -200,9 +206,20 @@ function addCustom(value: string) {
   }
   return toggleInterest(normalizeTag(value));
 }
-function submit() {
-  if (formProblem.value) {
-    error.value = formProblem.value;
+const focusTarget: Record<Field, string> = {
+  choice: '#request-choice',
+  date: '#request-date',
+  time: '#request-from',
+  radius: '#request-radius',
+};
+async function submit() {
+  if (problemCount.value) {
+    showProblems.value = true;
+    const first = (['date', 'time', 'choice', 'radius'] as Field[]).find(f => problems.value[f])!;
+    await nextTick();
+    // No interests: send the user to the interests panel rather than the dropdown.
+    const target = first === 'choice' && !tags.value.length ? '.interest-list button' : focusTarget[first];
+    document.querySelector<HTMLElement>(target)?.focus();
     return;
   }
   const day = date.value;
@@ -227,6 +244,7 @@ function submit() {
         throw e;
       }
       date.value = '';
+      showProblems.value = false;
     },
     `Request saved for ${pretty(day)}. You'll get an invitation if a group forms.`,
   );
@@ -330,17 +348,53 @@ onMounted(() => act(refresh, ''));
         <p v-if="latest?.status === 'UNMATCHED'" class="notice" role="status">
           {{ unmatchedMessage(latest) }} Choose another date below. You can keep the same interest or pick a new one.
         </p>
-        <div class="date-field">
+        <div class="date-field" :class="{ invalid: problemFor('date') }">
           <span id="request-date-label">Date</span>
-          <DatePicker id="request-date" v-model="date" :min="earliest" :closed="closed" labelledby="request-date-label" />
+          <DatePicker
+            id="request-date"
+            v-model="date"
+            :min="earliest"
+            :closed="closed"
+            labelledby="request-date-label"
+            :describedby="problemFor('date') ? 'request-date-error' : undefined"
+          />
+          <p v-if="problemFor('date')" id="request-date-error" class="field-error">{{ problemFor('date') }}</p>
         </div>
-        <div class="time-row">
-          <label><span>Free from</span><input id="request-from" v-model="from" type="time" required /></label>
-          <label><span>Free until</span><input id="request-until" v-model="until" type="time" required /></label>
+        <div :class="{ invalid: problemFor('time') }">
+          <div class="time-row">
+            <label
+              ><span>Free from</span
+              ><input
+                id="request-from"
+                v-model="from"
+                type="time"
+                required
+                :aria-invalid="!!problemFor('time')"
+                :aria-describedby="problemFor('time') ? 'request-time-error' : undefined"
+            /></label>
+            <label
+              ><span>Free until</span
+              ><input
+                id="request-until"
+                v-model="until"
+                type="time"
+                required
+                :aria-invalid="!!problemFor('time')"
+                :aria-describedby="problemFor('time') ? 'request-time-error' : undefined"
+            /></label>
+          </div>
+          <p v-if="problemFor('time')" id="request-time-error" class="field-error">{{ problemFor('time') }}</p>
         </div>
-        <div class="date-field">
+        <div class="date-field" :class="{ invalid: problemFor('choice') }">
           <span id="request-choice-label">What do you want to do?</span>
-          <SelectMenu id="request-choice" v-model="choice" :options="choiceOptions" labelledby="request-choice-label" />
+          <SelectMenu
+            id="request-choice"
+            v-model="choice"
+            :options="choiceOptions"
+            labelledby="request-choice-label"
+            :describedby="problemFor('choice') ? 'request-choice-error' : undefined"
+          />
+          <p v-if="problemFor('choice')" id="request-choice-error" class="field-error">{{ problemFor('choice') }}</p>
         </div>
         <fieldset class="location-group">
           <legend>Location</legend>
@@ -349,14 +403,24 @@ onMounted(() => act(refresh, ''));
               <span id="request-location-label">Near</span>
               <SelectMenu id="request-location" v-model="location" :options="locationOptions" labelledby="request-location-label" />
             </div>
-            <div class="date-field location-field">
+            <div class="date-field location-field" :class="{ invalid: problemFor('radius') }">
               <span id="request-radius-label">Within</span>
-              <SelectMenu id="request-radius" v-model="radius" :options="radiusOptions" labelledby="request-radius-label" />
+              <SelectMenu
+                id="request-radius"
+                v-model="radius"
+                :options="radiusOptions"
+                labelledby="request-radius-label"
+                :describedby="problemFor('radius') ? 'request-radius-error' : undefined"
+              />
+              <p v-if="problemFor('radius')" id="request-radius-error" class="field-error">{{ problemFor('radius') }}</p>
             </div>
           </div>
         </fieldset>
-        <p v-if="formProblem" class="form-hint" role="status">{{ formProblem }}</p>
-        <button class="request-button" type="submit" :disabled="busy || !!formProblem">
+        <p v-if="showProblems && problemCount" class="field-error" role="alert">
+          {{ problemCount === 1 ? 'Fix the highlighted field' : `Fix the ${problemCount} highlighted fields` }} to request your
+          JAM.
+        </p>
+        <button class="request-button" type="submit" :disabled="busy">
           Request my JAM <span aria-hidden="true">→</span>
         </button>
       </form>

@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 
 /** A dropdown styled like DatePicker: a field button that opens a list below it.
  * Arrow keys, Home/End move between options; Enter or Space chooses; Escape or a click outside closes. */
-const props = defineProps<{ modelValue: T; options: Array<{ value: T; label: string; disabled?: boolean }>; id?: string; labelledby?: string }>();
+const props = defineProps<{ modelValue: T; options: Array<{ value: T; label: string; disabled?: boolean }>; id?: string; labelledby?: string; describedby?: string }>();
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 
 const open = ref(false);
@@ -62,6 +62,8 @@ onBeforeUnmount(() => {
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-labelledby="labelledby ? `${labelledby} ${id}` : undefined"
+      :aria-describedby="describedby"
+      :aria-invalid="describedby ? true : undefined"
       @click="toggle"
     >
       <span>{{ current }}</span>

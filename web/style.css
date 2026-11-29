@@ -143,6 +143,11 @@ h1, h2, h3, p { margin-top: 0; }
 .select-option[aria-disabled="true"] { color: color-mix(in srgb, var(--merlot) 45%, transparent); cursor: not-allowed; }
 .select-option[aria-disabled="true"]:hover { border-color: transparent; color: color-mix(in srgb, var(--merlot) 45%, transparent); background: transparent; }
 .field-error { margin: 16px 0 0; color: var(--merlot); font-size: .8rem; font-weight: 700; }
+.field-error::before { content: '! '; }
+.request-panel .field-error { margin: 6px 0 0; }
+/* A field to fix: thick merlot border and a tinted fill, so it stands out from the rest of the form. */
+.invalid .date-field-button, .invalid input { border: 2px solid var(--merlot); background: color-mix(in srgb, var(--petal) 30%, var(--field)); }
+.invalid > span, .invalid label > span { color: var(--merlot); text-decoration: underline; text-underline-offset: 3px; }
 .calendar-day.today { text-decoration: underline; text-underline-offset: 3px; }
 .select-menu { position: relative; }
 .select-list {
