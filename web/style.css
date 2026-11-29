@@ -1,13 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=DM+Sans:wght@500;600;700&family=Nanum+Pen+Script&family=Special+Elite&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Nanum+Pen+Script&family=Special+Elite&display=swap');
 
 /* Approved JAM dashboard design (prototype App.tsx / index.css), ported to the Vue app.
    Fonts: Nanum Pen Script = logo, Special Elite = editorial headings and tabs,
-   Courier Prime = body, DM Sans = section headings. */
+   Courier Prime = body. */
 :root {
   --font-sans: 'Courier Prime', 'Courier New', monospace;
   --font-display: 'Nanum Pen Script', cursive;
   --font-typewriter: 'Special Elite', 'Courier New', monospace;
-  --font-heading: 'DM Sans', Arial, sans-serif;
+  --font-heading: var(--font-typewriter);
   --merlot: #681b3a;
   --moss: #5f623b;
   --navy: #123b56;
@@ -114,7 +114,7 @@ h1, h2, h3, p { margin-top: 0; }
 /* Location: a heading with Near and Within grouped underneath it. */
 .location-group { display: grid; gap: 10px; min-width: 0; margin: 0; border: 0; padding: 0; }
 .location-group legend { margin-bottom: 10px; padding: 0; color: var(--merlot); font-size: .78rem; font-weight: 600; }
-.location-group label { padding-left: 12px; border-left: 2px solid var(--merlot); }
+.location-group label, .location-field { padding-left: 12px; border-left: 2px solid var(--merlot); }
 
 /* Date picker: choosable days are outlined boxes that change on hover; unavailable days are faded text with no box. */
 .date-field { display: grid; gap: 8px; }
@@ -140,6 +140,14 @@ h1, h2, h3, p { margin-top: 0; }
 .calendar-day.selected, .calendar-day.selected:hover:not(:disabled) { border-color: var(--merlot); color: var(--cream); background: var(--merlot); }
 .calendar-day:disabled { border-color: transparent; color: color-mix(in srgb, var(--merlot) 35%, transparent); background: transparent; cursor: default; opacity: 1; }
 .calendar-day.today { text-decoration: underline; text-underline-offset: 3px; }
+.select-menu { position: relative; }
+.select-list {
+  position: absolute; z-index: 5; top: 100%; left: 0; right: 0; display: grid; gap: 4px; max-height: 280px; overflow-y: auto;
+  margin-top: 8px; border: 1px solid var(--line); padding: 8px; background: var(--field); box-shadow: 4px 4px 0 var(--merlot);
+}
+.select-option { border: 1px solid transparent; padding: 10px 12px; color: var(--navy); background: transparent; text-align: left; }
+.select-option:hover, .select-option:focus-visible { border-color: var(--merlot); color: var(--merlot); background: var(--cornflower); outline: none; }
+.select-option.selected { color: var(--cream); background: var(--merlot); }
 .calendar-hint { margin: 12px 0 0; color: var(--moss); font-size: .72rem; }
 .form-hint { margin: 0; color: var(--moss); font-size: .8rem; }
 .panel .notice { margin: 0; }

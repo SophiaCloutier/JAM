@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { api } from './api';
 import DatePicker from './DatePicker.vue';
+import SelectMenu from './SelectMenu.vue';
 import {
   addDays,
   bostonTime,
@@ -28,6 +29,9 @@ type RequestView = {
 // Default event length, for the client-side hint only; the server enforces EVENT_HOURS.
 const EVENT_HOURS = 2;
 const tags = ref<string[]>([]),
+  /** Custom interests stay on screen after being deselected (until reload) so they can be reselected. */
+  customs = ref<string[]>([]),
+  pending = ref(new Set<string>()),
   custom = ref(''),
   requests = ref<RequestView[]>([]);
 const date = ref(''),
@@ -93,6 +97,7 @@ async function refresh() {
     api<{ pool: { requests: string } }>('/requests/mine'),
   ]);
   tags.value = JSON.parse(profile.profile.interests);
+  rememberCustoms(tags.value);
   requests.value = JSON.parse(pool.pool.requests);
   // After an unmatched request, offer the same interest again; the user can change it.
   if (latest.value?.status === 'UNMATCHED' && !date.value) {
@@ -124,6 +129,37 @@ async function act(work: () => Promise<unknown>, message: string) {
   }
 }
 const suggestion = computed(() => didYouMean(custom.value));
+const interestChoices = computed(() => [...new Set([...suggestedTags, ...customs.value, ...tags.value])]);
+const choiceOptions = computed(() => [
+  { value: '', label: 'Surprise me (any of my interests)' },
+  ...tags.value.map(t => ({ value: t, label: t })),
+]);
+const locationOptions = locations.map(l => ({ value: l.name, label: l.name }));
+const radiusOptions = radii.map(r => ({ value: r, label: `${r} ${r === 1 ? 'mile' : 'miles'}` }));
+function rememberCustoms(list: string[]) {
+  for (const t of list) if (!suggestedTags.includes(t) && !customs.value.includes(t)) customs.value.push(t);
+}
+/** Toggles one interest in place: no page-wide busy state, no refetch, no banner. Reverts and reports on failure. */
+async function toggleInterest(value: string) {
+  if (pending.value.has(value)) return;
+  const removing = tags.value.includes(value);
+  const before = tags.value;
+  pending.value.add(value);
+  error.value = '';
+  tags.value = removing ? tags.value.filter(t => t !== value) : [...tags.value, value];
+  if (removing && choice.value === value) choice.value = '';
+  try {
+    const { tag } = await api<{ tag: string }>(removing ? '/profile/removeInterest' : '/profile/addInterest', { tag: value });
+    // The server may normalize a tag (alias or typo); show what it stored.
+    if (!removing && tag !== value) tags.value = [...new Set(tags.value.map(t => (t === value ? tag : t)))];
+    rememberCustoms(tags.value);
+  } catch (e) {
+    tags.value = before;
+    error.value = (e as Error).message;
+  } finally {
+    pending.value.delete(value);
+  }
+}
 /** The custom box only ever adds; toggling there would silently remove an interest the user retyped. */
 function addCustom(value: string) {
   custom.value = '';
@@ -131,13 +167,7 @@ function addCustom(value: string) {
     notice.value = `"${normalizeTag(value)}" is already one of your interests.`;
     return;
   }
-  return act(() => api('/profile/addInterest', { tag: value }), 'Interests saved.');
-}
-function tag(value: string) {
-  return act(
-    () => api(tags.value.includes(value) ? '/profile/removeInterest' : '/profile/addInterest', { tag: value }),
-    'Interests saved.',
-  );
+  return toggleInterest(normalizeTag(value));
 }
 function submit() {
   if (formProblem.value) {
@@ -183,13 +213,12 @@ onMounted(() => act(refresh, ''));
       </div>
       <div class="interest-list">
         <button
-          v-for="item in [...new Set([...suggestedTags, ...tags])]"
+          v-for="item in interestChoices"
           :key="item"
           type="button"
           :class="{ selected: tags.includes(item) }"
           :aria-pressed="tags.includes(item)"
-          :disabled="busy"
-          @click="tag(item)"
+          @click="toggleInterest(item)"
         >
           {{ item }}
         </button>
@@ -204,10 +233,10 @@ onMounted(() => act(refresh, ''));
           required
           placeholder="Your creative interest"
         />
-        <button :disabled="busy">Add interest</button>
+        <button>Add interest</button>
         <p v-if="suggestion" class="suggestion" role="status">
           Did you mean <b>{{ suggestion }}</b
-          >?<button type="button" class="text-button" :disabled="busy" @click="addCustom(suggestion)">
+          >?<button type="button" class="text-button" @click="addCustom(suggestion)">
             Use {{ suggestion }}
           </button>
         </p>
@@ -264,28 +293,21 @@ onMounted(() => act(refresh, ''));
           <label><span>Free from</span><input id="request-from" v-model="from" type="time" required /></label>
           <label><span>Free until</span><input id="request-until" v-model="until" type="time" required /></label>
         </div>
-        <label
-          ><span>What do you want to do?</span
-          ><select id="request-choice" v-model="choice">
-            <option value="">Surprise me (any of my interests)</option>
-            <option v-for="t in tags" :key="t" :value="t">{{ t }}</option>
-          </select></label
-        >
+        <div class="date-field">
+          <span id="request-choice-label">What do you want to do?</span>
+          <SelectMenu id="request-choice" v-model="choice" :options="choiceOptions" labelledby="request-choice-label" />
+        </div>
         <fieldset class="location-group">
           <legend>Location</legend>
           <div class="time-row">
-            <label
-              ><span>Near</span
-              ><select id="request-location" v-model="location">
-                <option v-for="l in locations" :key="l.name" :value="l.name">{{ l.name }}</option>
-              </select></label
-            >
-            <label
-              ><span>Within</span
-              ><select id="request-radius" v-model.number="radius">
-                <option v-for="r in radii" :key="r" :value="r">{{ r }} {{ r === 1 ? 'mile' : 'miles' }}</option>
-              </select></label
-            >
+            <div class="date-field location-field">
+              <span id="request-location-label">Near</span>
+              <SelectMenu id="request-location" v-model="location" :options="locationOptions" labelledby="request-location-label" />
+            </div>
+            <div class="date-field location-field">
+              <span id="request-radius-label">Within</span>
+              <SelectMenu id="request-radius" v-model="radius" :options="radiusOptions" labelledby="request-radius-label" />
+            </div>
           </div>
         </fieldset>
         <p v-if="formProblem" class="form-hint" role="status">{{ formProblem }}</p>
