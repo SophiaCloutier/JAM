@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { addDays, leadDays, localDay } from '../shared/catalog';
+import { copy } from './copy';
 
 /** A month calendar for choosing one date. Days you can pick are outlined boxes that change color on hover;
  * days before `min` are faded text with no box. Weekends look like every other day.
@@ -8,7 +9,7 @@ import { addDays, leadDays, localDay } from '../shared/catalog';
 const props = defineProps<{ modelValue: string; min: string; closed?: string[]; id?: string; labelledby?: string; describedby?: string }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = copy.datePicker.weekdays;
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
@@ -36,7 +37,7 @@ function format(day: string, options: Intl.DateTimeFormatOptions) {
 const monthLabel = computed(() => format(month.value, { month: 'long', year: 'numeric' }));
 const canGoBack = computed(() => month.value > firstOfMonth(props.min));
 const fieldLabel = computed(() =>
-  props.modelValue ? format(props.modelValue, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Choose a date',
+  props.modelValue ? format(props.modelValue, { weekday: 'short', month: 'short', day: 'numeric' }) : copy.datePicker.choose,
 );
 
 /** The month's days, padded with blanks so the first day lands under its weekday. */
@@ -138,19 +139,19 @@ onBeforeUnmount(() => {
       <span aria-hidden="true">{{ open ? '▴' : '▾' }}</span>
     </button>
 
-    <div v-if="open" class="calendar" role="group" :aria-label="`Choose a date, ${monthLabel}`">
+    <div v-if="open" class="calendar" role="group" :aria-label="copy.datePicker.calendar(monthLabel)">
       <div class="calendar-head">
         <button
           type="button"
           class="calendar-nav"
           :disabled="!canGoBack"
-          aria-label="Previous month"
+          :aria-label="copy.datePicker.previous"
           @click="month = shiftMonth(month, -1)"
         >
           ‹
         </button>
         <strong aria-live="polite">{{ monthLabel }}</strong>
-        <button type="button" class="calendar-nav" aria-label="Next month" @click="month = shiftMonth(month, 1)">›</button>
+        <button type="button" class="calendar-nav" :aria-label="copy.datePicker.next" @click="month = shiftMonth(month, 1)">›</button>
       </div>
 
       <div class="calendar-grid" aria-hidden="true">
@@ -168,8 +169,8 @@ onBeforeUnmount(() => {
             :disabled="!cell.available"
             :tabindex="cell.day === focusDay ? 0 : -1"
             :aria-pressed="cell.selected"
-            :aria-label="cell.available ? cell.label : cell.closed ? `${cell.label}, already matched` : `${cell.label}, not available`"
-            :title="cell.closed ? 'Matching for this date has already happened' : undefined"
+            :aria-label="cell.available ? cell.label : cell.closed ? copy.datePicker.closedDay(cell.label) : copy.datePicker.unavailableDay(cell.label)"
+            :title="cell.closed ? copy.datePicker.closedTitle : undefined"
             @click="choose(cell.day)"
             @keydown="onKey($event, cell.day)"
           >
@@ -180,7 +181,7 @@ onBeforeUnmount(() => {
 
       <p class="calendar-hint">
         Outlined days can be chosen. Requests need {{ leadDays }} days' notice.
-        <template v-if="cells.some(c => c?.closed)">Crossed-out days have already been matched.</template>
+        <template v-if="cells.some(c => c?.closed)">{{ copy.datePicker.closedLegend }}</template>
       </p>
     </div>
   </div>

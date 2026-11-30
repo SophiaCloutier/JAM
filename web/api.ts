@@ -1,3 +1,4 @@
+import { copy } from './copy';
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -6,15 +7,6 @@ export class ApiError extends Error {
     super(message);
   }
 }
-const messages: Record<string, string> = {
-  INVALID_ACCOUNT: 'Use a .edu email and a password of 10–128 characters.',
-  ACCOUNT_TAKEN: 'This email already has an account. Sign in instead.',
-  INVALID_CREDENTIALS: 'Check your email and password.',
-  UNKNOWN_SESSION: 'Your session ended. Sign in again.',
-  INVITATION_UNAVAILABLE: 'This invitation changed or expired. Your inbox has been refreshed.',
-  INVITATION_FORBIDDEN: 'You cannot respond to this invitation.',
-  FORBIDDEN: 'You do not have permission for this action.',
-};
 export async function api<T = Record<string, unknown>>(path: string, body: object = {}): Promise<T> {
   let response: Response;
   try {
@@ -25,13 +17,13 @@ export async function api<T = Record<string, unknown>>(path: string, body: objec
       body: JSON.stringify(body),
     });
   } catch {
-    throw new ApiError('Could not connect. Check your connection and try again.', 0);
+    throw new ApiError(copy.errors.offline, 0);
   }
   const data = await response.json();
   if (!response.ok || data.error) {
     const code = typeof data.error === 'string' ? data.error : (data.error?.code ?? data.code);
     throw new ApiError(
-      messages[code] ?? data.detail ?? 'We could not complete that. Check your input and try again.',
+      copy.errors[code] ?? data.detail ?? copy.errors.generic,
       response.status,
     );
   }
