@@ -8,12 +8,15 @@ const { Matching, Characterizing, Inviting, EventGenerating, Sessioning } = conc
 const MyRequests = former('my requests', ({ user }, { requests }) =>
   where(Matching._mine({ user }).is({ requests })).form({ requests }),
 );
+const ClosedDates = former('closed dates', (_, { dates }) =>
+  where(Matching._closed({}).is({ dates })).form({ dates }),
+);
 const Mine = endpoint(
   '/requests/mine',
   ({ session, user }) =>
     receive({ session })
       .then(Sessioning.current({ session }).responds({ user }))
-      .then(respond({ pool: MyRequests({ user }) })),
+      .then(respond({ pool: MyRequests({ user }), closed: ClosedDates({}) })),
   { input: { required: ['session'] }, validators: { input: sessionInput } },
 );
 const requestFields = ['session', 'date', 'start', 'end', 'selected', 'location', 'radius'];
@@ -251,6 +254,7 @@ const CancelEvent = endpoint(
 
 export const composition = {
   MyRequests,
+  ClosedDates,
   Mine,
   Submit,
   Withdraw,

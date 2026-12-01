@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch, nextTick } from 'vue';
 import { api } from './api';
+import { copy } from './copy';
 import InvitationCard from './InvitationCard.vue';
 import type { Invitation } from '../shared/types';
 const invitations = ref<Invitation[]>([]),
@@ -9,7 +10,6 @@ const invitations = ref<Invitation[]>([]),
   error = ref(''),
   notice = ref(''),
   now = ref(Date.now());
-const emit = defineEmits<{ count: [active: number] }>();
 const pendingAction = ref<{ action: string; invitation: string } | null>(null);
 const dialog = ref<HTMLDialogElement | null>(null);
 watch(pendingAction, async value => {
@@ -19,7 +19,6 @@ watch(pendingAction, async value => {
 });
 const active = computed(() => invitations.value.filter(i => i.active));
 const history = computed(() => invitations.value.filter(i => !i.active));
-watch(active, value => emit('count', value.length));
 async function refresh() {
   try {
     const result = await api<{ inbox: { invitations: string } }>('/invitations/mine');
@@ -46,12 +45,7 @@ async function confirm() {
   notice.value = '';
   try {
     await api(`/invitations/${choice.action}`, { invitation: choice.invitation });
-    notice.value =
-      choice.action === 'accept'
-        ? 'You accepted. Your place is saved.'
-        : choice.action === 'decline'
-          ? 'Invitation declined. You can request another date.'
-          : 'Attendance cancelled. Your place was released.';
+    notice.value = copy.invitations.done[choice.action];
   } catch (e) {
     error.value = (e as Error).message;
   } finally {
@@ -77,8 +71,8 @@ onUnmounted(() => {
   <section class="invitations-view">
     <div class="invitations-heading">
       <div>
-        <h1>Your invitations</h1>
-        <p>One invitation at a time. Six hours to make it yours.</p>
+        <h1>{{ copy.invitations.title }}</h1>
+        <p>{{ copy.invitations.intro }}</p>
       </div>
       <button
         class="link-button"
@@ -89,16 +83,16 @@ onUnmounted(() => {
           refresh();
         "
       >
-        Refresh inbox
+        {{ copy.invitations.refresh }}
       </button>
     </div>
     <p v-if="error" class="notice error" role="alert">{{ error }}</p>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
-    <p v-if="loading" class="loading" role="status">Opening your inbox…</p>
+    <p v-if="loading" class="loading" role="status">{{ copy.invitations.loading }}</p>
     <div v-else-if="!active.length" class="invitation-grid">
       <article class="invitation-tile empty-tile">
-        <h2>A little room for possibility.</h2>
-        <span>No active invitations right now. Your next match will appear here.</span>
+        <h2>{{ copy.invitations.emptyTitle }}</h2>
+        <span>{{ copy.invitations.emptyBody }}</span>
       </article>
     </div>
     <div v-else class="invitation-grid">
@@ -113,7 +107,7 @@ onUnmounted(() => {
       />
     </div>
     <details v-if="history.length" class="history">
-      <summary>Past invitations ({{ history.length }})</summary>
+      <summary>{{ copy.invitations.past(history.length) }}</summary>
       <div class="invitation-grid">
         <InvitationCard
           v-for="(invitation, i) in history"
@@ -129,27 +123,15 @@ onUnmounted(() => {
     <dialog ref="dialog" class="confirm" aria-labelledby="confirm-title" @cancel="pendingAction = null">
       <template v-if="pendingAction"
         ><h2 id="confirm-title">
-          {{
-            pendingAction.action === 'accept'
-              ? 'Ready to join?'
-              : pendingAction.action === 'decline'
-                ? 'Pass on this JAM?'
-                : 'Cancel your attendance?'
-          }}
+          {{ copy.invitations.confirmTitle[pendingAction.action] }}
         </h2>
         <p>
-          {{
-            pendingAction.action === 'accept'
-              ? 'Your acceptance is final. You can still cancel before the event if plans change.'
-              : pendingAction.action === 'decline'
-                ? 'This decision is final. You can request another date afterwards.'
-                : 'Your place will be released for this event.'
-          }}
+          {{ copy.invitations.confirmBody[pendingAction.action] }}
         </p>
         <div class="tile-actions">
           <button class="solid-button" type="button" autofocus :disabled="busy" @click="confirm">
-            {{ busy ? 'Saving…' : 'Confirm' }}</button
-          ><button class="outline-button" type="button" :disabled="busy" @click="pendingAction = null">Go back</button>
+            {{ busy ? copy.invitations.saving : copy.invitations.confirm }}</button
+          ><button class="outline-button" type="button" :disabled="busy" @click="pendingAction = null">{{ copy.invitations.goBack }}</button>
         </div></template
       >
     </dialog>

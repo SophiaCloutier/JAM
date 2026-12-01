@@ -39,7 +39,7 @@ Sign in as `percy@example.edu`, `riley@example.edu` or `alex@example.edu` with p
 - **Run one server process.** Stop `bun start` before running any seed script. The server reads `.env` only at startup.
 - **Hot reload:** set `PUBLIC_ORIGIN=http://localhost:5173`, run `bun start` and `bun run dev` in two terminals, and open http://localhost:5173.
 - **Fresh data:** change `MONGODB_DATABASE` in `.env`. Seeds never delete data.
-- **Optional:** set `OPENAI_API_KEY` and `OPENAI_MODEL` to write event descriptions with an LLM. Without them, JAM uses template text. Matching never uses the LLM.
+- **Optional, event copy with Gemini:** set `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` and `GEMINI_MODEL` in `.env`, and authenticate with Application Default Credentials (`gcloud auth application-default login`, or, on a server, a service-account key: `GOOGLE_APPLICATION_CREDENTIALS` pointing to the file, or `GOOGLE_CREDENTIALS_JSON` holding its contents on hosts like mit-sdg.dev that only take environment variables). There are no API keys. Without these settings, or if a call fails, JAM uses template text. Matching never uses the LLM.
 
 ## Try matching
 

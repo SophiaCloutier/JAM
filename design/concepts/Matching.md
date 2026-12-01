@@ -97,6 +97,8 @@ reconcile(request: Request, status: String, active: Flag, reason: String) : retu
 ```queries
 _mine(user: User) : one (requests: String)
   Read this user's requests as JSON, newest first.
+_closed() : one (dates: String)
+  Read the dates whose matching has already run, as a JSON list; requests for them are refused.
 _opened(run: Run) : many (date: String)
   Read the dates a run opened for matching.
 _chosen(date: String) : one (candidates: String)

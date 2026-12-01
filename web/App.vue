@@ -1,24 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { api } from './api';
-import AuthPanel from './AuthPanel.vue';
-import Inbox from './Inbox.vue';
-import Planning from './Planning.vue';
-type Tab = 'plans' | 'invitations';
-const page = ref<Tab>('plans');
+import { copy } from './copy';
+import Landing from './Landing.vue';
+import { loadAdminEvents } from './requests';
+const route = useRoute();
 const user = ref(''),
   loading = ref(true),
   error = ref(''),
-  activeInvitations = ref(0);
-/** Count for the Invitations tab badge; the inbox itself also reports it after every refresh. */
-async function refreshCount() {
-  try {
-    const { inbox } = await api<{ inbox: { invitations: string } }>('/invitations/mine');
-    activeInvitations.value = (JSON.parse(inbox.invitations) as { active: boolean }[]).filter(i => i.active).length;
-  } catch {
-    activeInvitations.value = 0;
-  }
-}
+  admin = ref(false);
 onMounted(async () => {
   try {
     user.value = (await api<{ user: string }>('/auth/current')).user;
@@ -27,63 +18,49 @@ onMounted(async () => {
     loading.value = false;
   }
 });
-watch(user, value => {
-  if (value) void refreshCount();
-});
-watch(page, value => {
-  if (value === 'plans' && user.value) void refreshCount();
+watch(user, async value => {
+  admin.value = !!value && (await loadAdminEvents()) !== null;
 });
 async function logout() {
   try {
     await api('/auth/logout');
-    user.value = '';
-    page.value = 'plans';
+    // A full reload clears every page's cached state before the next person signs in.
+    window.location.assign('/');
   } catch (e) {
     error.value = (e as Error).message;
   }
 }
 </script>
 <template>
-  <main id="main" class="dashboard">
-    <a class="skip" href="#content">Skip to content</a>
+  <main id="main" class="dashboard" :class="{ 'fill-screen': user && route.path === '/history' }">
+    <a class="skip" href="#content">{{ copy.common.skipToContent }}</a>
     <header class="topbar">
-      <button class="wordmark" type="button" aria-label="JAM home" @click="page = 'plans'"><span>JAM</span></button>
+      <RouterLink class="wordmark" to="/" :aria-label="copy.common.homeLabel"
+        ><span>{{ copy.common.brand }}</span></RouterLink
+      >
       <div v-if="user" class="account">
+        <nav class="header-nav" :aria-label="copy.common.nav.label">
+          <RouterLink class="nav-box nav-green" to="/interests">{{ copy.common.nav.interests }}</RouterLink>
+          <RouterLink class="nav-box nav-blue" to="/history">{{ copy.common.nav.history }}</RouterLink>
+          <RouterLink v-if="admin" class="nav-box nav-wine" to="/admin">{{ copy.common.nav.admin }}</RouterLink>
+        </nav>
         <span>{{ user }}</span
-        ><button type="button" @click="logout">Sign out</button>
+        ><button type="button" @click="logout">{{ copy.common.signOut }}</button>
       </div>
     </header>
 
-    <div id="content">
+    <div id="content" :class="{ 'inner-page': user && route.path !== '/' }">
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
-      <p v-if="loading" class="loading" role="status">Opening JAM…</p>
-      <AuthPanel v-else-if="!user" @signed-in="user = $event" />
+      <p v-if="loading" class="loading" role="status">{{ copy.common.loading }}</p>
+      <Landing v-else-if="!user" @signed-in="user = $event" />
       <template v-else>
-        <nav class="tabs" aria-label="Dashboard">
-          <button
-            :class="{ active: page === 'plans' }"
-            type="button"
-            :aria-current="page === 'plans' ? 'page' : undefined"
-            @click="page = 'plans'"
-          >
-            Your plans
-          </button>
-          <button
-            :class="{ active: page === 'invitations' }"
-            type="button"
-            :aria-current="page === 'invitations' ? 'page' : undefined"
-            @click="page = 'invitations'"
-          >
-            Invitations<span v-if="activeInvitations" class="tab-count" :aria-label="`${activeInvitations} active`">{{
-              activeInvitations
-            }}</span>
-          </button>
-        </nav>
-        <Planning v-if="page === 'plans'" @open-invitations="page = 'invitations'" />
-        <Inbox v-else @count="activeInvitations = $event" />
+        <RouterLink v-if="route.path !== '/'" class="back-link" to="/">{{ copy.common.backHome }}</RouterLink>
+        <RouterView />
       </template>
     </div>
 
-    <footer><span>JAM · BOSTON</span><span>BEGINNERS WELCOME</span></footer>
+    <footer>
+      <span>{{ copy.common.footerLeft }}</span><span>{{ copy.common.footerRight }}</span>
+    </footer>
   </main>
 </template>

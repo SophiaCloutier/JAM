@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { copy } from './copy';
 import type { Invitation, EventDetails } from '../shared/types';
 const props = defineProps<{ invitation: Invitation; now: number; busy: boolean; tone?: 'burgundy' | 'green' }>();
 const emit = defineEmits<{ respond: [action: string, invitation: string] }>();
@@ -25,9 +26,9 @@ const when = computed(() => {
 });
 const status = computed(() =>
   props.invitation.reason === 'EVENT_CANCELLED'
-    ? 'Event cancelled'
+    ? copy.invitationCard.cancelled
     : props.invitation.status === 'PENDING' && !remaining.value
-      ? 'Expired'
+      ? copy.invitationCard.expired
       : props.invitation.status.toLowerCase(),
 );
 </script>
@@ -42,13 +43,13 @@ const status = computed(() =>
     <p class="blurb">{{ details.inviteBlurb }}</p>
     <p class="description">{{ details.description }}</p>
     <p class="tile-note">
-      Ends {{ new Date(invitation.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) }} ·
+      {{ copy.invitationCard.ends(new Date(invitation.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) }} ·
       {{ date(invitation.start) }} · {{ Intl.DateTimeFormat().resolvedOptions().timeZone }}
     </p>
     <template v-if="invitation.status === 'PENDING' && remaining && invitation.active">
       <p class="tile-note">
-        <span class="tile-countdown">{{ countdown }} to respond.</span> Accepting commits you to this plan. If you
-        decline or let this expire, you can request another date.
+        <span class="tile-countdown">{{ copy.invitationCard.toRespond(countdown) }}</span>
+        {{ copy.invitationCard.commitment }}
       </p>
       <div class="tile-actions">
         <button
@@ -57,25 +58,25 @@ const status = computed(() =>
           :disabled="busy"
           @click="emit('respond', 'accept', invitation.invitation)"
         >
-          Count me in</button
+          {{ copy.invitationCard.accept }}</button
         ><button
           class="outline-button"
           type="button"
           :disabled="busy"
           @click="emit('respond', 'decline', invitation.invitation)"
         >
-          Not this time
+          {{ copy.invitationCard.decline }}
         </button>
       </div>
     </template>
     <template v-else-if="invitation.status === 'ACCEPTED' && invitation.active">
       <p class="notice">
-        <b>You're in.</b>
+        <b>{{ copy.invitationCard.youreIn }}</b>
         {{
           details.status === 'CONFIRMED'
-            ? 'Your JAM is confirmed.'
-            : 'We’ll confirm the plan once at least three people accept.'
-        }}<span v-if="details.accepted !== undefined"> {{ details.accepted }} accepted.</span>
+            ? copy.invitationCard.confirmed
+            : copy.invitationCard.waitingForThree
+        }}<span v-if="details.accepted !== undefined"> {{ copy.invitationCard.accepted(details.accepted) }}</span>
       </p>
       <div v-if="now < invitation.start" class="tile-actions">
         <button
@@ -84,15 +85,15 @@ const status = computed(() =>
           :disabled="busy"
           @click="emit('respond', 'cancel', invitation.invitation)"
         >
-          Cancel my attendance
+          {{ copy.invitationCard.cancelAttendance }}
         </button>
       </div>
     </template>
     <p v-else-if="invitation.reason === 'EVENT_CANCELLED'" class="notice">
-      This JAM was cancelled. Choose another date on the Plan page to try again.
+      {{ copy.invitationCard.eventCancelled }}
     </p>
     <p v-else-if="invitation.status === 'ACCEPTED' && now >= invitation.end" class="notice">
-      Hope you made something good. If you connected, consider exchanging contact details in person.
+      {{ copy.invitationCard.afterwards }}
     </p>
   </article>
 </template>
