@@ -2,7 +2,8 @@
 import { ref } from 'vue';
 import { api } from './api';
 import { copy } from './copy';
-const emit = defineEmits<{ signedIn: [user: string] }>();
+/** `isNew` is true only when this sign-in created the account, so the first-time tour runs once per account. */
+const emit = defineEmits<{ signedIn: [user: string, isNew: boolean] }>();
 const mode = ref<'register' | 'login'>('login'),
   email = ref(''),
   password = ref(''),
@@ -13,7 +14,7 @@ async function submit() {
   error.value = '';
   try {
     const result = await api<{ user: string }>(`/auth/${mode.value}`, { email: email.value, password: password.value });
-    emit('signedIn', result.user);
+    emit('signedIn', result.user, mode.value === 'register');
   } catch (e) {
     error.value = (e as Error).message;
   } finally {

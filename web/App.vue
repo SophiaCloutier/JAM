@@ -6,11 +6,18 @@ import { copy } from './copy';
 import Landing from './Landing.vue';
 import ProfileNav from './ProfileNav.vue';
 import { loadAdminEvents } from './requests';
+import Walkthrough from './Walkthrough.vue';
 const route = useRoute();
 const user = ref(''),
   loading = ref(true),
   error = ref(''),
-  admin = ref(false);
+  admin = ref(false),
+  touring = ref(false);
+/** Only a sign-in that just created the account starts the tour; later sign-ins and reloads never do. */
+function signedIn(id: string, isNew: boolean) {
+  user.value = id;
+  touring.value = isNew;
+}
 onMounted(async () => {
   try {
     user.value = (await api<{ user: string }>('/auth/current')).user;
@@ -45,10 +52,11 @@ async function logout() {
     <div id="content" :class="{ 'inner-page': user && route.path !== '/' }">
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
       <p v-if="loading" class="loading" role="status">{{ copy.common.loading }}</p>
-      <Landing v-else-if="!user" @signed-in="user = $event" />
+      <Landing v-else-if="!user" @signed-in="signedIn" />
       <template v-else>
         <RouterLink v-if="route.path !== '/'" class="back-link" to="/">{{ copy.common.backHome }}</RouterLink>
         <RouterView />
+        <Walkthrough v-if="touring" @done="touring = false" />
       </template>
     </div>
 
