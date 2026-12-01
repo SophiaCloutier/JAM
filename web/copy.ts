@@ -27,6 +27,40 @@ export const copy = {
       steps: ['Read the date, time, location, and activity on your current invitation. This page updates automatically.', 'Choose Count me in or Not this time, then confirm. You have six hours to respond; the countdown shows the time left.', 'Your JAM is confirmed once at least three people accept. If your plans change, cancel your attendance before it starts. Scroll down to revisit past invitations.'],
     },
   },
+  /** The one-time tour after creating an account. `target` is the CSS selector of the part of the home page a step points at. */
+  walkthrough: {
+    count: (n: number, total: number) => `Step ${n} of ${total}`,
+    skip: 'Skip tour',
+    start: 'Show me around',
+    next: 'Next',
+    back: 'Back',
+    finish: 'Choose my interests',
+    steps: [
+      {
+        title: 'Welcome to JAM',
+        body: 'JAM puts you in a small group of beginners to try something creative together in Boston. Here’s a quick look at how it works.',
+      },
+      {
+        target: '.mosaic-tile',
+        title: 'Request a JAM',
+        body: 'Tell us a date at least two days ahead, when you’re free, and how far you can travel.',
+      },
+      {
+        target: '.envelope-tile',
+        title: 'Open your invitation',
+        body: 'When a group forms, a number appears on the envelope. Open it to see the place and time, then respond within six hours.',
+      },
+      {
+        target: '.hero .help-trigger',
+        title: 'Need a hand?',
+        body: 'Look for the ? button on each page for step-by-step help whenever you need it.',
+      },
+      {
+        title: 'You’re all set',
+        body: 'Your JAM is confirmed once at least three people accept. Start by choosing a few interests.',
+      },
+    ] as { target?: string; title: string; body: string }[],
+  },
   common: {
     brand: 'JAM',
     pageTitle: 'JAM · Make something together',
