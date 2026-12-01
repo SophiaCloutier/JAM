@@ -8,13 +8,19 @@ const SYSTEM_PROMPT = [
   'Title: short and catchy, under 60 characters, about the interest, with no venue, date or time.',
   'Description: two or three sentences on what the session could feel like and why it is a nice way to try the interest.',
   'Invite blurb: one warm sentence.',
+  'Steps: three to five brief instructions, in order, for a simple beginner project in the interest that the group can start and finish at a café table within the event time. Each step is one short sentence starting with a verb.',
+  'Supplies: two to five inexpensive, portable items each person should bring for those steps, such as a sketchbook or a crochet hook and a ball of yarn. Nothing messy, sharp, flammable, powered or that needs water or a sink. Write each as a short noun phrase.',
+  'The venue provides only seats and tables; never say it supplies anything.',
   'Use the words "small" and "beginner" at most once each across all fields.',
-  'Do not invent equipment, reservations, food, drinks, hosts, prices, names or guarantees.',
-  'Return JSON with title (under 90 characters), description (under 700), inviteBlurb (under 200). Plain text, no HTML or markdown.',
+  'Apart from the supplies, do not invent equipment, reservations, food, drinks, hosts, prices, names or guarantees.',
+  'Return JSON with title (under 90 characters), description (under 700), inviteBlurb (under 200), steps and supplies (arrays of strings, each under 120 characters). Plain text, no HTML or markdown.',
 ].join(' ');
 
 const LIMITS = { title: 90, description: 700, inviteBlurb: 200 } as const;
-type Copy = { title: string; description: string; inviteBlurb: string };
+/** How many list items the model may return, and the longest item. */
+const LISTS = { steps: [3, 5], supplies: [2, 5] } as const;
+const ITEM_LIMIT = 120;
+type Copy = { title: string; description: string; inviteBlurb: string; steps: string[]; supplies: string[] };
 
 /** The facts about a planned event that the copy may use. */
 export type CopyEvent = { tag: string; venue: string; area: string; start: number; end: number; size: number };
@@ -49,6 +55,13 @@ function template({ tag }: CopyEvent): Copy {
       'The group will decide what to make together.',
     ].join(' '),
     inviteBlurb: `A relaxed two-hour ${tag} JAM with people who share your curiosity.`,
+    steps: [
+      'Introduce yourselves and share what you’d like to try.',
+      `Choose one simple ${tag} project the group can start together.`,
+      'Work side by side and swap tips as you go.',
+      'Show each other what you made before you leave.',
+    ],
+    supplies: [`A few basic materials for ${tag}`, 'Something to carry your work home in'],
   };
 }
 
@@ -83,8 +96,14 @@ export async function eventCopy(event: CopyEvent, token: () => Promise<string> =
             responseMimeType: 'application/json',
             responseSchema: {
               type: 'OBJECT',
-              properties: { title: { type: 'STRING' }, description: { type: 'STRING' }, inviteBlurb: { type: 'STRING' } },
-              required: ['title', 'description', 'inviteBlurb'],
+              properties: {
+                title: { type: 'STRING' },
+                description: { type: 'STRING' },
+                inviteBlurb: { type: 'STRING' },
+                steps: { type: 'ARRAY', items: { type: 'STRING' } },
+                supplies: { type: 'ARRAY', items: { type: 'STRING' } },
+              },
+              required: ['title', 'description', 'inviteBlurb', 'steps', 'supplies'],
             },
           },
         }),
@@ -96,11 +115,25 @@ export async function eventCopy(event: CopyEvent, token: () => Promise<string> =
     }
     const data = (await response.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     const copy = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}');
-    const valid = (Object.keys(LIMITS) as (keyof Copy)[]).every(
-      k => typeof copy[k] === 'string' && copy[k].trim() && copy[k].length <= LIMITS[k],
-    );
+    const valid =
+      (Object.keys(LIMITS) as (keyof typeof LIMITS)[]).every(
+        k => typeof copy[k] === 'string' && copy[k].trim() && copy[k].length <= LIMITS[k],
+      ) &&
+      (Object.keys(LISTS) as (keyof typeof LISTS)[]).every(
+        k =>
+          Array.isArray(copy[k]) &&
+          copy[k].length >= LISTS[k][0] &&
+          copy[k].length <= LISTS[k][1] &&
+          copy[k].every((item: unknown) => typeof item === 'string' && item.trim() && item.length <= ITEM_LIMIT),
+      );
     if (!valid) return fallback;
-    return { title: copy.title, description: copy.description, inviteBlurb: copy.inviteBlurb };
+    return {
+      title: copy.title,
+      description: copy.description,
+      inviteBlurb: copy.inviteBlurb,
+      steps: copy.steps,
+      supplies: copy.supplies,
+    };
   } catch (e) {
     console.warn(`Event copy: ${(e as Error).message}; using the template.`);
     return fallback;

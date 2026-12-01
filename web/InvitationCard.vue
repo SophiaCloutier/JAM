@@ -37,6 +37,16 @@ const status = computed(() =>
       <div><dt>{{ copy.invitationCard.where }}</dt><dd>{{ details.venue }}<span>{{ details.area }}</span></dd></div>
     </dl>
     <p class="description">{{ details.description }}</p>
+    <div v-if="!compact && (details.steps?.length || details.supplies?.length)" class="invitation-plan">
+      <section v-if="details.steps?.length">
+        <h3>{{ copy.invitationCard.steps }}</h3>
+        <ol><li v-for="step in details.steps" :key="step">{{ step }}</li></ol>
+      </section>
+      <section v-if="details.supplies?.length">
+        <h3>{{ copy.invitationCard.supplies }}</h3>
+        <ul><li v-for="item in details.supplies" :key="item">{{ item }}</li></ul>
+      </section>
+    </div>
     <template v-if="invitation.status === 'PENDING' && remaining && invitation.active">
       <p class="tile-note">
         <span class="tile-countdown">{{ copy.invitationCard.toRespond(countdown) }}</span>

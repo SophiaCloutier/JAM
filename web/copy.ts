@@ -217,6 +217,8 @@ export const copy = {
     when: 'When',
     where: 'Where',
     timezone: 'Boston time',
+    steps: 'What you’ll do',
+    supplies: 'What to bring',
     cancelled: 'Event cancelled',
     expired: 'Expired',
     ends: (time: string) => `Ends ${time}`,

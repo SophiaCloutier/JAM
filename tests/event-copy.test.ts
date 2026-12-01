@@ -16,10 +16,12 @@ import { eventCopy, type CopyEvent } from '../src/event-copy.ts';
  *     - timeout (the request is aborted)
  *     - content that is not JSON
  *     - a field over its length limit
+ *     - steps or supplies missing, too few, too many, or an item too long
  *   every failing response falls back to the template
+ *   the template itself has steps and supplies
  */
 
-type Copy = { title: string; description: string; inviteBlurb: string };
+type Copy = { title: string; description: string; inviteBlurb: string; steps: string[]; supplies: string[] };
 
 const realFetch = globalThis.fetch;
 const ENV = ['GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GEMINI_MODEL'] as const;
@@ -66,6 +68,8 @@ const goodCopy: Copy = {
   title: 'Sketch together',
   description: 'Bring a pencil and some paper.',
   inviteBlurb: 'A friendly drawing session.',
+  steps: ['Pick a mug or plant on the table.', 'Sketch its outline lightly.', 'Add shading with the side of your pencil.'],
+  supplies: ['A pencil', 'A small sketchbook'],
 };
 
 beforeEach(() => {
@@ -97,6 +101,13 @@ describe('configuration', () => {
     expect(fake).not.toHaveBeenCalled();
   });
 
+  // covers: the template has steps and supplies
+  test('the template includes brief steps and supplies for the interest', async () => {
+    const copy = await template();
+    expect(copy.steps.length).toBeGreaterThanOrEqual(3);
+    expect(copy.supplies).toContain('A few basic materials for drawing');
+  });
+
   // covers: regional location
   test('a regional location uses that region’s host', async () => {
     process.env.GOOGLE_CLOUD_LOCATION = 'us-central1';
@@ -121,6 +132,7 @@ describe('successful response', () => {
       'https://aiplatform.googleapis.com/v1/projects/test-project/locations/global/publishers/google/models/test-model:generateContent',
     );
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer test-token');
+    expect(init.body as string).toContain('Supplies:');
 
     const body = JSON.parse(init.body as string);
     expect(body.generationConfig.responseMimeType).toBe('application/json');
@@ -182,6 +194,19 @@ describe('failures fall back to the template', () => {
   // covers: a field over its length limit (title is limited to 90 characters)
   test('a field over its length limit', async () => {
     mockFetch(async () => generated(JSON.stringify({ ...goodCopy, title: 'x'.repeat(91) })));
+    expect(await eventCopy(event, token)).toEqual(await template());
+  });
+
+  // covers: steps or supplies missing, too few, too many, or an item too long
+  test.each([
+    ['steps missing', { steps: undefined }],
+    ['supplies not a list', { supplies: 'A pencil' }],
+    ['too few steps', { steps: ['Draw.', 'Share.'] }],
+    ['too many supplies', { supplies: ['a', 'b', 'c', 'd', 'e', 'f'] }],
+    ['an empty supply', { supplies: ['A pencil', ' '] }],
+    ['a step over 120 characters', { steps: ['Sketch.', 'Shade.', 'x'.repeat(121)] }],
+  ])('%s', async (_name, change) => {
+    mockFetch(async () => generated(JSON.stringify({ ...goodCopy, ...change })));
     expect(await eventCopy(event, token)).toEqual(await template());
   });
 });
