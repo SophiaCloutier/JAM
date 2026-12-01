@@ -2,27 +2,18 @@
 import { computed } from 'vue';
 import { copy } from './copy';
 import type { Invitation, EventDetails } from '../shared/types';
-const props = defineProps<{ invitation: Invitation; now: number; busy: boolean; tone?: 'burgundy' | 'green' }>();
+const props = defineProps<{ invitation: Invitation; now: number; busy: boolean; compact?: boolean }>();
 const emit = defineEmits<{ respond: [action: string, invitation: string] }>();
 const details = computed<EventDetails>(() => JSON.parse(props.invitation.details));
 const remaining = computed(() => Math.max(0, props.invitation.deadline - props.now));
 const countdown = computed(
   () => `${Math.floor(remaining.value / 3600000)}h ${Math.floor(remaining.value / 60000) % 60}m`,
 );
-const date = (n: number) =>
-  new Date(n).toLocaleString([], {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-/** Tile overline in the approved style, e.g. "SAT, NOV 28 · 2:00 PM". */
-const when = computed(() => {
-  const d = new Date(props.invitation.start);
-  const day = d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
-  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return `${day} · ${time}`.toUpperCase();
+const day = computed(() => new Date(props.invitation.start).toLocaleDateString('en-US', {
+  timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+}));
+const clock = (n: number) => new Date(n).toLocaleTimeString('en-US', {
+  timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit',
 });
 const status = computed(() =>
   props.invitation.reason === 'EVENT_CANCELLED'
@@ -33,19 +24,19 @@ const status = computed(() =>
 );
 </script>
 <template>
-  <article class="invitation-tile" :class="tone === 'green' ? 'green-tile' : 'burgundy-tile'">
+  <article class="invitation-tile stationery" :class="{ compact }">
+    <div class="stationery-inner">
     <div class="tile-top">
-      <p class="overline">{{ when }}</p>
+      <p class="overline">{{ copy.invitationCard.overline }}</p>
       <span class="tile-status">{{ status }}</span>
     </div>
     <h2>{{ details.title }}</h2>
-    <span class="where">{{ details.venue }} · {{ details.area }}</span>
     <p class="blurb">{{ details.inviteBlurb }}</p>
+    <dl class="invitation-facts">
+      <div><dt>{{ copy.invitationCard.when }}</dt><dd>{{ day }}<span>{{ clock(invitation.start) }} – {{ clock(invitation.end) }} · {{ copy.invitationCard.timezone }}</span></dd></div>
+      <div><dt>{{ copy.invitationCard.where }}</dt><dd>{{ details.venue }}<span>{{ details.area }}</span></dd></div>
+    </dl>
     <p class="description">{{ details.description }}</p>
-    <p class="tile-note">
-      {{ copy.invitationCard.ends(new Date(invitation.end).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) }} ·
-      {{ date(invitation.start) }} · {{ Intl.DateTimeFormat().resolvedOptions().timeZone }}
-    </p>
     <template v-if="invitation.status === 'PENDING' && remaining && invitation.active">
       <p class="tile-note">
         <span class="tile-countdown">{{ copy.invitationCard.toRespond(countdown) }}</span>
@@ -95,5 +86,6 @@ const status = computed(() =>
     <p v-else-if="invitation.status === 'ACCEPTED' && now >= invitation.end" class="notice">
       {{ copy.invitationCard.afterwards }}
     </p>
+    </div>
   </article>
 </template>

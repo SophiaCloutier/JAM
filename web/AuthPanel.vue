@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { api } from './api';
 import { copy } from './copy';
 const emit = defineEmits<{ signedIn: [user: string] }>();
-const mode = ref<'register' | 'login'>('register'),
+const mode = ref<'register' | 'login'>('login'),
   email = ref(''),
   password = ref(''),
   error = ref(''),
@@ -24,9 +24,8 @@ async function submit() {
 <template>
   <section class="panel request-panel auth-panel">
     <div class="panel-heading">
-      <span class="panel-number">{{ mode === 'register' ? '01' : '→' }}</span>
       <div>
-        <h2>{{ mode === 'register' ? copy.auth.registerTitle : copy.auth.loginTitle }}</h2>
+        <h1>{{ mode === 'register' ? copy.auth.registerTitle : copy.auth.loginTitle }}</h1>
         <p>{{ mode === 'register' ? copy.auth.registerIntro : copy.auth.loginIntro }}</p>
       </div>
     </div>

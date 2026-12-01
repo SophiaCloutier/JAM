@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { copy } from './copy';
 import Pigeon from './Pigeon.vue';
+import { mosaicPalette } from './palette';
 
 /**
  * The home screen's "Request a JAM" tile: a mosaic frame with a pigeon strolling past a postcard.
@@ -17,7 +18,7 @@ const router = useRouter();
 const DESIGN_W = 586,
   DESIGN_H = 240;
 /** Mosaic tiles, in a fixed order so the pattern is the same on every render. */
-const COLORS = ['#C8252B', '#F2D23C', '#E08A2E', '#5BA8D8', '#5A6FB5', '#3F7F3A', '#7FA048', '#1E1C1F', '#D9918A', '#8A2430', '#A9ADB0'];
+const COLORS = mosaicPalette.map(swatch => swatch.color);
 const SEEDS: [number, number][] = [
   [48, 192], [66, 196], [112, 193], [196, 195], [238, 191], [249, 196], [262, 193], [318, 195], [356, 192], [371, 197], [428, 194],
 ];
@@ -42,15 +43,16 @@ const X = (x: number) => x * kx.value;
 
 const tiles = computed(() => {
   const columns = Math.floor((width.value - 6) / 20);
-  // Centre the grid; on the 586 design this puts the first tile at x 4.5.
-  const left = (width.value - (columns * 20 - 3)) / 2;
-  const out: { x: number; y: number; color: string }[] = [];
+  // Distribute spare width across columns so both outer gutters stay exactly 3px.
+  const cellWidth = (width.value - 3) / columns;
+  const left = 3;
+  const out: { x: number; width: number; y: number; color: string }[] = [];
   let seed = 11;
   for (let r = 0; r < 12; r++)
     for (let c = 0; c < columns; c++) {
       seed = (seed * 16807) % 2147483647; // advance for every cell, even skipped ones
       if (r > 1 && r < 10 && c > 1 && c < columns - 2) continue;
-      out.push({ x: left + c * 20, y: 1.5 + r * 20, color: COLORS[seed % COLORS.length] });
+      out.push({ x: left + c * cellWidth, width: cellWidth - 3, y: 1.5 + r * 20, color: COLORS[seed % COLORS.length] });
     }
   return out;
 });
@@ -132,10 +134,10 @@ onUnmounted(() => {
 });
 </script>
 <template>
-  <button ref="tile" class="mosaic-tile" type="button" :style="{ height: `${DESIGN_H * scale}px` }" @click="go">
+  <button ref="tile" class="mosaic-tile" type="button" :style="{ height: `${DESIGN_H * scale}px`, '--tile-scale': scale }" @click="go">
     <span class="mosaic-stage" :style="{ width: `${width}px`, transform: `scale(${scale})`, '--kx': kx }">
       <svg class="mosaic" :width="width" :height="DESIGN_H" aria-hidden="true">
-        <rect v-for="(t, i) in tiles" :key="i" :x="t.x" :y="t.y" width="17" height="17" rx="3" :fill="t.color" />
+        <rect v-for="(t, i) in tiles" :key="i" :x="t.x" :y="t.y" :width="t.width" height="17" rx="3" :fill="t.color" />
         <ellipse
           v-for="([x, y], i) in SEEDS"
           :key="`seed-${i}`"

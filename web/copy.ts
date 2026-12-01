@@ -9,6 +9,24 @@
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const copy = {
+  help: {
+    home: {
+      title: 'Your first JAM',
+      steps: ['Choose Interests from your profile and pick what you’d like to try. No experience needed.', 'Request a JAM with a date, your free time, and a nearby location. We look for a small group with shared interests.', 'Check Invitations for your match. Accept within six hours, then wait for confirmation once at least three people accept.'],
+    },
+    interests: {
+      title: 'Setting your interests',
+      steps: ['Select at least one creative interest, up to 12. Click a selected interest to remove it.', 'Don’t see your hobby? Type it under “Something else?” and choose Add interest.', 'Your selections save automatically. Next, choose Request a JAM to tell us when and where you’re free.'],
+    },
+    request: {
+      title: 'Requesting a JAM',
+      steps: ['Set your interests first. Choose a date at least two days ahead and a free-time window of at least two hours. All times are Boston time.', 'Choose an interest or Surprise me, then select a nearby location and how far you can travel.', 'Submit one request at a time. Matching starts the day before your chosen date. Check Invitations for your match; you can withdraw a waiting request to change your plans.'],
+    },
+    invitations: {
+      title: 'Responding to your invitation',
+      steps: ['Read the date, time, location, and activity on your current invitation. This page updates automatically.', 'Choose Count me in or Not this time, then confirm. You have six hours to respond; the countdown shows the time left.', 'Your JAM is confirmed once at least three people accept. If your plans change, cancel your attendance before it starts. Scroll down to revisit past invitations.'],
+    },
+  },
   common: {
     brand: 'JAM',
     pageTitle: 'JAM · Make something together',
@@ -18,7 +36,7 @@ export const copy = {
     signOut: 'Sign out',
     backHome: '← Home',
     /** Header links for the less-used pages. */
-    nav: { label: 'Account', interests: 'Set your interests', history: 'Past requests', admin: 'Admin' },
+    nav: { label: 'Account', interests: 'Interests', history: 'History', request: 'Request a JAM', invitations: 'Invitations', admin: 'Admin' },
     footerLeft: 'JAM · BOSTON',
     footerRight: 'BEGINNERS WELCOME',
     surpriseMe: 'Surprise me',
@@ -29,7 +47,7 @@ export const copy = {
     overline: 'A LITTLE TIME. SOMETHING CREATIVE.',
     title: 'Make something. Meet someone.',
     tagline: 'No portfolio, no pressure. Just show up curious.',
-    start: '[LANDING_BUTTON]',
+    start: 'Let’s get started',
   },
 
   auth: {
@@ -57,7 +75,7 @@ export const copy = {
       /** The two lines written on the tile's postcard. */
       postcard: ['Dear someone,', 'want to make something?'],
     },
-    invitations: { label: 'Invitations', hint: '[TILE_INVITATIONS_HINT]' },
+    invitations: { label: 'Invitations', hint: 'A little something to look forward to.' },
     requestWaiting: 'Waiting',
     requestMatched: 'Matched',
     activeCount: (n: number) => `${n} active`,
@@ -127,16 +145,15 @@ export const copy = {
   },
 
   history: {
-    title: 'Previous requests',
-    intro: '[HISTORY_INTRO]',
-    empty: '[HISTORY_EMPTY]',
+    title: 'History',
+    intro: 'Your past requests, all in one place.',
+    empty: 'No past requests yet. Your completed and withdrawn requests will appear here.',
     reason: (code: string) => code.replaceAll('_', ' ').toLowerCase(),
   },
 
   invitations: {
     title: 'Your invitations',
-    intro: 'One invitation at a time. Six hours to make it yours.',
-    refresh: 'Refresh inbox',
+    intro: 'Good company. Something creative. An invitation just for you.',
     loading: 'Opening your inbox…',
     emptyTitle: 'A little room for possibility.',
     emptyBody: 'No active invitations right now. Your next match will appear here.',
@@ -162,6 +179,10 @@ export const copy = {
   },
 
   invitationCard: {
+    overline: 'YOU’RE INVITED',
+    when: 'When',
+    where: 'Where',
+    timezone: 'Boston time',
     cancelled: 'Event cancelled',
     expired: 'Expired',
     ends: (time: string) => `Ends ${time}`,

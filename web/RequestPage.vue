@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { api, ApiError } from './api';
 import { copy } from './copy';
+import PageHelp from './PageHelp.vue';
 import DatePicker from './DatePicker.vue';
 import SelectMenu from './SelectMenu.vue';
 import { clock, isOpen, loadRequests, pretty, unmatchedMessage, type RequestView } from './requests';
@@ -134,7 +135,7 @@ onMounted(() => act(refresh, ''));
 <template>
   <section class="hero">
     <div>
-      <h1>{{ copy.request.title }}</h1>
+      <div class="title-with-help"><h1>{{ copy.request.title }}</h1><PageHelp topic="request" /></div>
       <p class="hero-copy">{{ copy.request.intro(LEAD_DAYS, EVENT_HOURS) }}</p>
     </div>
   </section>

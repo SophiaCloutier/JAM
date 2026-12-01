@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { copy } from './copy';
+import { mosaicPalette } from './palette';
+import PageHelp from './PageHelp.vue';
 import { MAX_INTERESTS, useInterests } from './useInterests';
 import { didYouMean, suggestedTags } from '../shared/catalog';
 const { tags, customs, error, notice, load, toggle, addCustom } = useInterests();
@@ -20,7 +22,7 @@ onMounted(() => {
 <template>
   <section class="hero">
     <div>
-      <h1>{{ copy.interests.title }}</h1>
+      <div class="title-with-help"><h1>{{ copy.interests.title }}</h1><PageHelp topic="interests" /></div>
       <p class="hero-copy">{{ copy.interests.intro }}</p>
     </div>
   </section>
@@ -29,10 +31,11 @@ onMounted(() => {
   <article class="panel interests-panel">
     <div class="interest-list">
       <button
-        v-for="item in choices"
+        v-for="(item, index) in choices"
         :key="item"
         type="button"
         :class="{ selected: tags.includes(item) }"
+        :style="{ '--interest-color': mosaicPalette[index % mosaicPalette.length]!.color, '--interest-ink': mosaicPalette[index % mosaicPalette.length]!.ink }"
         :aria-pressed="tags.includes(item)"
         @click="toggle(item)"
       >

@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import { api } from './api';
 import { copy } from './copy';
 import Landing from './Landing.vue';
+import ProfileNav from './ProfileNav.vue';
 import { loadAdminEvents } from './requests';
 const route = useRoute();
 const user = ref(''),
@@ -32,21 +33,13 @@ async function logout() {
 }
 </script>
 <template>
-  <main id="main" class="dashboard" :class="{ 'fill-screen': user && route.path === '/history' }">
+  <main id="main" class="dashboard">
     <a class="skip" href="#content">{{ copy.common.skipToContent }}</a>
     <header class="topbar">
       <RouterLink class="wordmark" to="/" :aria-label="copy.common.homeLabel"
         ><span>{{ copy.common.brand }}</span></RouterLink
       >
-      <div v-if="user" class="account">
-        <nav class="header-nav" :aria-label="copy.common.nav.label">
-          <RouterLink class="nav-box nav-green" to="/interests">{{ copy.common.nav.interests }}</RouterLink>
-          <RouterLink class="nav-box nav-blue" to="/history">{{ copy.common.nav.history }}</RouterLink>
-          <RouterLink v-if="admin" class="nav-box nav-wine" to="/admin">{{ copy.common.nav.admin }}</RouterLink>
-        </nav>
-        <span>{{ user }}</span
-        ><button type="button" @click="logout">{{ copy.common.signOut }}</button>
-      </div>
+      <ProfileNav v-if="user" :user="user" :admin="admin" @logout="logout" />
     </header>
 
     <div id="content" :class="{ 'inner-page': user && route.path !== '/' }">

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import { copy } from './copy';
+import PageHelp from './PageHelp.vue';
 import RequestTile from './RequestTile.vue';
 import { activeInvitationCount, isOpen, loadRequests, type RequestView } from './requests';
 const invitations = ref(0),
@@ -52,7 +53,7 @@ onUnmounted(() => {
   <section class="hero">
     <div>
       <h1>{{ copy.home.title }}</h1>
-      <p class="hero-copy">{{ copy.home.intro }}</p>
+      <div class="byline"><p class="hero-copy">{{ copy.home.intro }}</p><PageHelp topic="home" /></div>
     </div>
   </section>
   <nav class="home-grid" :aria-label="copy.common.homeLabel">
