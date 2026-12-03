@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { eventCopy, type CopyEvent } from '../src/event-copy.ts';
+import type { Guide } from '../src/wikihow.ts';
 
 /*
  * Testing strategy (fetch and the access token are faked; no network, no Google credentials)
  *
- * eventCopy(event, token)
+ * eventCopy(event, token, noGuide)
  *   partition on configuration:
  *     - project or model missing: template, fetch never called
  *     - project and model set: one call to Vertex AI generateContent
@@ -19,14 +20,21 @@ import { eventCopy, type CopyEvent } from '../src/event-copy.ts';
  *     - steps or supplies missing, too few, too many, or an item too long
  *   every failing response falls back to the template
  *   the template itself has steps and supplies
+ *   partition on the wikiHow guide:
+ *     - none: the model is asked for steps, which are returned
+ *     - found: the model is not asked for steps; the guide replaces them, in model and template copy alike
+ *     - the lookup fails: treated as no guide
  */
 
-type Copy = { title: string; description: string; inviteBlurb: string; steps: string[]; supplies: string[] };
+type Copy = { title: string; description: string; inviteBlurb: string; supplies: string[]; steps?: string[]; guide?: Guide };
 
 const realFetch = globalThis.fetch;
 const ENV = ['GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION', 'GEMINI_MODEL'] as const;
 const savedEnv = Object.fromEntries(ENV.map(k => [k, process.env[k]]));
 const token = async () => 'test-token';
+const noGuide = async () => undefined;
+const drawingGuide: Guide = { title: 'How to Draw', url: 'https://www.wikihow.com/Draw' };
+const withGuide = async () => drawingGuide;
 
 // Saturday 28 November 2026, 5–7 pm Boston time.
 const event: CopyEvent = {
@@ -43,7 +51,7 @@ async function template(): Promise<Copy> {
   const model = process.env.GEMINI_MODEL;
   delete process.env.GEMINI_MODEL;
   try {
-    return await eventCopy(event, token);
+    return await eventCopy(event, token, noGuide);
   } finally {
     process.env.GEMINI_MODEL = model;
   }
@@ -92,11 +100,11 @@ describe('configuration', () => {
   test('without a project or a model the template is used and nothing is fetched', async () => {
     const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
     delete process.env.GEMINI_MODEL;
-    expect((await eventCopy(event, token)).title).toBe('Make time for drawing');
+    expect((await eventCopy(event, token, noGuide)).title).toBe('Make time for drawing');
 
     process.env.GEMINI_MODEL = 'test-model';
     delete process.env.GOOGLE_CLOUD_PROJECT;
-    expect((await eventCopy(event, token)).title).toBe('Make time for drawing');
+    expect((await eventCopy(event, token, noGuide)).title).toBe('Make time for drawing');
 
     expect(fake).not.toHaveBeenCalled();
   });
@@ -112,7 +120,7 @@ describe('configuration', () => {
   test('a regional location uses that region’s host', async () => {
     process.env.GOOGLE_CLOUD_LOCATION = 'us-central1';
     const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
-    await eventCopy(event, token);
+    await eventCopy(event, token, noGuide);
     expect(fake.mock.calls[0][0]).toBe(
       'https://us-central1-aiplatform.googleapis.com/v1/projects/test-project/locations/us-central1/publishers/google/models/test-model:generateContent',
     );
@@ -124,7 +132,7 @@ describe('successful response', () => {
   test('valid copy is returned; the request is authorized with the token and carries the event only as data', async () => {
     const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
 
-    expect(await eventCopy(event, token)).toEqual(goodCopy);
+    expect(await eventCopy(event, token, noGuide)).toEqual(goodCopy);
 
     expect(fake).toHaveBeenCalledTimes(1);
     const [url, init] = fake.mock.calls[0];
@@ -152,7 +160,7 @@ describe('failures fall back to the template', () => {
   // covers: HTTP error (500)
   test('a 500 response', async () => {
     mockFetch(async () => generated(JSON.stringify(goodCopy), 500));
-    expect(await eventCopy(event, token)).toEqual(await template());
+    expect(await eventCopy(event, token, noGuide)).toEqual(await template());
   });
 
   // covers: no access token
@@ -161,7 +169,7 @@ describe('failures fall back to the template', () => {
     const noCredentials = async () => {
       throw new Error('Could not load the default credentials.');
     };
-    expect(await eventCopy(event, noCredentials)).toEqual(await template());
+    expect(await eventCopy(event, noCredentials, noGuide)).toEqual(await template());
     expect(fake).not.toHaveBeenCalled();
   });
 
@@ -181,20 +189,20 @@ describe('failures fall back to the template', () => {
         }),
     );
 
-    expect(await eventCopy(event, token)).toEqual(await template());
+    expect(await eventCopy(event, token, noGuide)).toEqual(await template());
     expect(timeout).toHaveBeenCalledWith(15000);
   });
 
   // covers: content that is not JSON
   test('content that is not JSON', async () => {
     mockFetch(async () => generated('Here is your copy: Sketch together!'));
-    expect(await eventCopy(event, token)).toEqual(await template());
+    expect(await eventCopy(event, token, noGuide)).toEqual(await template());
   });
 
   // covers: a field over its length limit (title is limited to 90 characters)
   test('a field over its length limit', async () => {
     mockFetch(async () => generated(JSON.stringify({ ...goodCopy, title: 'x'.repeat(91) })));
-    expect(await eventCopy(event, token)).toEqual(await template());
+    expect(await eventCopy(event, token, noGuide)).toEqual(await template());
   });
 
   // covers: steps or supplies missing, too few, too many, or an item too long
@@ -207,6 +215,50 @@ describe('failures fall back to the template', () => {
     ['a step over 120 characters', { steps: ['Sketch.', 'Shade.', 'x'.repeat(121)] }],
   ])('%s', async (_name, change) => {
     mockFetch(async () => generated(JSON.stringify({ ...goodCopy, ...change })));
-    expect(await eventCopy(event, token)).toEqual(await template());
+    expect(await eventCopy(event, token, noGuide)).toEqual(await template());
+  });
+});
+
+describe('wikiHow guide', () => {
+  // covers: found
+  test('with a guide the model is not asked for steps, and the guide replaces them', async () => {
+    const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
+    const copy = await eventCopy(event, token, withGuide);
+
+    expect(copy.guide).toEqual(drawingGuide);
+    expect(copy.steps).toBeUndefined();
+    expect(copy.supplies).toEqual(goodCopy.supplies);
+    const body = JSON.parse(fake.mock.calls[0][1].body as string);
+    expect(body.generationConfig.responseSchema.required).not.toContain('steps');
+    expect(body.generationConfig.responseSchema.properties.steps).toBeUndefined();
+    expect(body.systemInstruction.parts[0].text).toContain('Do not write step-by-step instructions');
+  });
+
+  // covers: found; the model's copy is valid without steps
+  test('with a guide, copy without steps is valid', async () => {
+    const { steps: _, ...noSteps } = goodCopy;
+    mockFetch(async () => generated(JSON.stringify(noSteps)));
+    expect((await eventCopy(event, token, withGuide)).title).toBe('Sketch together');
+  });
+
+  // covers: found; template
+  test('the template links the guide instead of its own steps', async () => {
+    delete process.env.GEMINI_MODEL;
+    const copy = await eventCopy(event, token, withGuide);
+    expect(copy.guide).toEqual(drawingGuide);
+    expect(copy.steps).toBeUndefined();
+    expect(copy.supplies.length).toBeGreaterThan(0);
+  });
+
+  // covers: none; the lookup fails
+  test('when the lookup fails the model writes steps', async () => {
+    const fake = mockFetch(async () => generated(JSON.stringify(goodCopy)));
+    const copy = await eventCopy(event, token, async () => {
+      throw new Error('offline');
+    });
+    expect(copy.steps).toEqual(goodCopy.steps);
+    expect(copy.guide).toBeUndefined();
+    const body = JSON.parse(fake.mock.calls[0][1].body as string);
+    expect(body.generationConfig.responseSchema.required).toContain('steps');
   });
 });

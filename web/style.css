@@ -555,3 +555,8 @@ dialog.walkthrough::backdrop { background: transparent; }
   .invitation-plan { grid-template-columns: 1fr; gap: 18px; }
   .invitation-plan > section + section { border-left: 0; padding-left: 0; }
 }
+.invitation-guide { display: block; color: var(--text-accent); font: 500 1.125rem/1.35 var(--font-heading); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.invitation-guide span { display: inline-block; width: 100%; margin-top: 6px; color: var(--muted); font: 400 .875rem var(--font-sans); text-decoration: none; }
+.invitation-guide:hover { color: var(--merlot); }
+.walkthrough-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.walkthrough-nav button { min-height: 44px; }

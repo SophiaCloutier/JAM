@@ -22,9 +22,11 @@ type EventRow = {
   title: string;
   description: string;
   inviteBlurb: string;
-  /** Brief instructions for the activity and what each person brings. Events planned before these existed lack them. */
-  steps?: string[];
+  /** What each person brings, and either a wikiHow guide or brief steps for the activity. Events planned before
+   * these existed lack them. */
   supplies?: string[];
+  steps?: string[];
+  guide?: { title: string; url: string };
   members: Member[];
 };
 type Change = { event: string; group: string; status: string };

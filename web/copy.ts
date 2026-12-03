@@ -219,6 +219,8 @@ export const copy = {
     timezone: 'Boston time',
     steps: 'What you’ll do',
     supplies: 'What to bring',
+    /** Under the wikiHow guide's title; the link opens in a new tab. */
+    guideSource: 'Step-by-step guide on wikiHow ↗',
     cancelled: 'Event cancelled',
     expired: 'Expired',
     ends: (time: string) => `Ends ${time}`,

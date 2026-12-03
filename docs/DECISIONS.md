@@ -103,3 +103,21 @@ Invitations now include a brief plan for the activity: three to five steps ("Wha
 - **No concept or reaction changes.** EventGenerating stores the two lists on the event with the rest of its copy. Invitations already carry the event's details as a JSON snapshot, so the lists reach the invite through the existing `details` field. Both fields are optional in `EventDetails`, so invitations created before this change, and the demo seed, still show as before, without the lists.
 - **On the invite**, the lists appear below the description, in the same divided, small-caps style as When/Where. They show side by side on wider screens and stacked on phones. Past invitations (the compact cards) leave them out so that history stays short.
 - Tests in `tests/event-copy.test.ts` cover valid lists, the template's lists, and each kind of invalid list (missing, not an array, too few, too many, an empty item, an item too long).
+
+### wikiHow guides replace generated steps
+
+"What you'll do" now links to a wikiHow guide for the activity when one exists, for example *How to Play Guitar*. The model writes its own steps only when wikiHow has nothing for that activity. A maintained, illustrated guide is more trustworthy for a beginner than a few generated sentences. "What to bring" is unchanged and still comes from the model, or from the template.
+
+- **Finding the guide.** wikiHow's search API returns server errors, so `src/wikihow.ts` checks a short list of likely article addresses with `HEAD` requests (5-second timeout each, in parallel) and keeps the first that exists. It tries a fixed title for each suggested interest first (painting → *Paint*, pottery → *Make Pottery*, creative writing → *Write Creatively*), then the interest itself, its verb form (knitting → *Knit*), and *Make …*, *Play …*, *Make a …* and *Do …*. wikiHow's own redirects do the rest (*Calligraphy* → *Write in Calligraphy*). A redirect may lead to a sister site such as wikihow.life, but never off wikiHow. All 13 suggested interests resolve to a guide. Custom interests such as crochet and zine usually do too.
+- **Order of work.** The lookup runs before the model call. When a guide exists, the prompt says not to write steps and the response schema has no `steps` field. Otherwise the model is asked for 3–5 steps as before. An event stores either `guide` or `steps`, never both, and the template follows the same rule.
+- **Failures.** If wikiHow can't be reached, the event gets the model's steps (or the template's), so planning never waits on wikiHow for more than a few seconds. Definite answers (a guide, or every address missing) are cached per interest for the life of the server process. Network failures are not cached, so a later event tries again.
+- **Privacy and safety.** Only the interest's name is sent to wikiHow, never anything about a user. The invitation shows the link only if it is an `https` wikiHow address, and it opens in a new tab with `noopener noreferrer`.
+- **Tests.** `tests/wikihow.test.ts` uses a fake `fetch`. `tests/setup.ts` sets `WIKIHOW_GUIDES=off`, so no test reaches the network. Setting it to `off` in `.env` also turns the lookup off in the app.
+
+### Tutorial: Skip tour always exits
+
+On step 1 the left-hand button was **Skip tour**, but from step 2 the same spot became **Back**. A click there meant to skip went back a step instead. **Skip tour** now stays in the same place on every step except the last, where × still closes the tour. **Back** sits beside **Next** as an outlined button.
+
+### Generated artifacts keep LF line endings
+
+`bun run check` failed on Windows at `sync-engine artifacts check`, even though `generated/jam-alpha.md` and `generated/wire.ts` were up to date. Git (`core.autocrlf=true`) checked them out with CRLF line endings, and the sync engine compares them byte for byte with its own LF output. A new `.gitattributes` rule, `generated/** text eol=lf`, keeps those files LF on every machine. It doesn't change the stored files or any other file's line endings.

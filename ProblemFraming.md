@@ -38,11 +38,11 @@ Comparable Apps
 
 # Solution sketch
 
-JAM is a low-stakes app that connects beginners in Boston who want to explore creative hobbies and make art with others. Users sign up with a college (.edu) email and list the creative interests they would like to try, choosing from suggested tags or writing their own. No experience is needed.
+JAM is a low-stakes app that connects beginners in Boston who want to explore creative hobbies and make art with others. Users sign up with a college (.edu) email and list the creative interests they would like to try, choosing from suggested tags or writing their own. No experience is needed. Right after sign-up, a short tour points out where to request a JAM, where invitations arrive and where to find help.
 
 When they have free time, users request a JAM for a date at least two days ahead. A request gives a free-time window, a starting location with how far they are willing to travel, and either one interest they want to do or "Surprise me" (any of their interests). The day before the date, JAM groups requests into small groups of at least three people with the same or a related interest (painting and drawing, for example), overlapping free time, and a meeting area everyone can reach. It then plans each group's event at a café in that area, at a time when the café is open and has seats.
 
-Each member receives one invitation at a time and has six hours to accept or decline, with no ongoing commitment. An event is confirmed once three people accept and is cancelled if it does not reach three by eight hours before it starts. Anyone who could not be placed is told why and can request another date.
+Each member receives one invitation at a time and has six hours to accept or decline, with no ongoing commitment. The invitation lists what each person should bring and links a wikiHow guide for the activity, or gives a few simple steps when wikiHow has none. An event is confirmed once three people accept and is cancelled if it does not reach three by eight hours before it starts. Anyone who could not be placed is told why and can request another date.
 
 JAM lifts the matching and scheduling burden off users, reducing the pressure to approach potential collaborators individually or coordinate an event themselves. Each event is a standalone opportunity to make art together and meet people with similar interests; whether participants keep in touch afterward is up to them.
 

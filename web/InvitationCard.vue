@@ -5,6 +5,11 @@ import type { Invitation, EventDetails } from '../shared/types';
 const props = defineProps<{ invitation: Invitation; now: number; busy: boolean; compact?: boolean }>();
 const emit = defineEmits<{ respond: [action: string, invitation: string] }>();
 const details = computed<EventDetails>(() => JSON.parse(props.invitation.details));
+/** The wikiHow guide, shown only when its link really points at wikiHow over HTTPS. */
+const guide = computed(() => {
+  const g = details.value.guide;
+  return g && /^https:\/\/([a-z0-9-]+\.)?wikihow\.[a-z]+\//.test(g.url) ? g : undefined;
+});
 const remaining = computed(() => Math.max(0, props.invitation.deadline - props.now));
 const countdown = computed(
   () => `${Math.floor(remaining.value / 3600000)}h ${Math.floor(remaining.value / 60000) % 60}m`,
@@ -37,8 +42,14 @@ const status = computed(() =>
       <div><dt>{{ copy.invitationCard.where }}</dt><dd>{{ details.venue }}<span>{{ details.area }}</span></dd></div>
     </dl>
     <p class="description">{{ details.description }}</p>
-    <div v-if="!compact && (details.steps?.length || details.supplies?.length)" class="invitation-plan">
-      <section v-if="details.steps?.length">
+    <div v-if="!compact && (guide || details.steps?.length || details.supplies?.length)" class="invitation-plan">
+      <section v-if="guide">
+        <h3>{{ copy.invitationCard.steps }}</h3>
+        <a class="invitation-guide" :href="guide.url" target="_blank" rel="noopener noreferrer"
+          >{{ guide.title }}<span>{{ copy.invitationCard.guideSource }}</span></a
+        >
+      </section>
+      <section v-else-if="details.steps?.length">
         <h3>{{ copy.invitationCard.steps }}</h3>
         <ol><li v-for="step in details.steps" :key="step">{{ step }}</li></ol>
       </section>

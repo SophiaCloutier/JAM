@@ -16,9 +16,11 @@ export interface EventDetails {
   venue: string;
   area: string;
   inviteBlurb: string;
-  /** Activity instructions and supplies to bring. Missing on invitations made before they were added, and on the demo seed. */
-  steps?: string[];
+  /** Supplies to bring, and either a wikiHow guide or brief steps for the activity (never both). Missing on
+   * invitations made before they were added, and on the demo seed. */
   supplies?: string[];
+  steps?: string[];
+  guide?: { title: string; url: string };
   status?: string;
   accepted?: number;
 }
