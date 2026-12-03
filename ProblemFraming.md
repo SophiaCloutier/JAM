@@ -80,7 +80,7 @@ Feature: No in-app messaging
 Observation: JAM has no way to message or follow other attendees, so connections must continue in person.  
 Consequence: Event attendees who would like to pursue a friendship are forced to favor in-person interactions and exchange information on their own terms. Also, no one will be able to contact them uninvited.  
 Design response: Keep messaging out, and end each event with an in-app prompt encouraging attendees to swap contact details in person.  
-Current status: There is no messaging. The end-of-event prompt is not yet implemented.
+Current status: There is no messaging. Ended accepted invitations now suggest exchanging contact details in person; JAM does not store or share those details.
 
 ## Insight \#4
 
@@ -100,4 +100,4 @@ Feature: Automatic event matching
 Observation: Matching happens automatically according to shared interests, availability, and location.  
 Consequence: A beginner matched with advanced people may feel out of place, and an advanced person with beginners may feel unchallenged. Strict matching avoids this but limits learning, creating tension between proficiency and inclusion.  
 Design response: Present every event as beginner-friendly. Later, split profiles into skills (good at) and interests (want to learn), and make experience-required events opt-in.  
-Current status: Profiles hold interests only, and the app states that no experience is needed. The skills/interests split is planned for the beta.
+Current status: Profiles hold interests only, and the app states that no experience is needed. The skills/interests split is deferred beyond the beta; current events are beginner-friendly and match interests only.

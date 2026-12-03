@@ -92,7 +92,7 @@ export const copy = {
     email: 'College email',
     emailPlaceholder: 'you@college.edu',
     password: 'Password',
-    passwordHint: 'At least 10 characters. Alpha accounts check the .edu suffix; email ownership is not yet verified.',
+    passwordHint: 'At least 10 characters. Accounts check the .edu suffix; email ownership is not yet verified.',
     wait: 'Please wait…',
     register: 'Create account',
     login: 'Sign in',

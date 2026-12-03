@@ -121,3 +121,9 @@ On step 1 the left-hand button was **Skip tour**, but from step 2 the same spot 
 ### Generated artifacts keep LF line endings
 
 `bun run check` failed on Windows at `sync-engine artifacts check`, even though `generated/jam-alpha.md` and `generated/wire.ts` were up to date. Git (`core.autocrlf=true`) checked them out with CRLF line endings, and the sync engine compares them byte for byte with its own LF output. A new `.gitattributes` rule, `generated/** text eol=lf`, keeps those files LF on every machine. It doesn't change the stored files or any other file's line endings.
+
+## F5 submission preparation (December 2, 2026)
+
+The updated development plan replaces beta promises that are not implemented (skills, history-aware matching and backfill) with the actual interests-only scope and an F6-driven plan through F7. The interface design supplement describes the shipped stationery theme, navigation, walkthrough and invitation details. Historical validation results remain labelled as historical; no tests or user journeys were rerun in this preparation pass at the user's request. The frontend production build succeeded.
+
+A new `seed:demo` command populates a running deployment through registration, profile and request endpoints. Each invocation uses unique fictional accounts and a random password saved under ignored `tmp/`, with no admin privileges. It saves partial progress before each step and stops on refusals. Unlike the invitation-only local fixture, it leaves real requests for the user to match and accept, so the demonstration can exercise the actual event lifecycle. Twelve peers were populated on the public app for December 4. No invitations were fabricated and no existing user data was deleted.

@@ -2,7 +2,21 @@
 
 JAM matches beginners in Boston into small groups to try a creative hobby together. Users list their interests and request a date. JAM forms groups by shared interest, free time and location, plans each event at a café, and invites the group. Built by [Sophia, Milin, Estrella and Rachel](team.md) for 6.1040, Fall 2026.
 
-## Submissions
+## F5 beta submission
+
+| Deliverable | Location |
+|---|---|
+| Source | This repository, `main`; submit the same commit selected in SDG |
+| Running app | [JAM](https://jam.mit-sdg.dev/) |
+| Concept tests and instructions | [Checks](#checks), [tests](tests/), [validation record](docs/VALIDATION.md) |
+| Updated F3 designs | [Concept design and journey](ConceptDesign.md), [beta interface and journeys](docs/BETA-DESIGN.md), [concept specifications](design/concepts/), [reactions/endpoints](design/compositions/Application.md) |
+| Updated development plan | [F5 plan and remaining F7 work](DevelopmentPlan.md) |
+| Deployment and demo setup | [Deployment guide](docs/DEPLOYMENT.md), [demo guide](docs/DEMO.md) |
+| Beta narrated recording | Pending: the team will record and add the link here. The F4 video below is historical. |
+
+Deployment revision and preparation status are recorded in [the deployment guide](docs/DEPLOYMENT.md). Earlier local test results do not establish that the deployed revision works. Tests and user journeys were not rerun during this preparation pass, as requested; the team should complete its own walkthrough before F6.
+
+## Earlier submissions
 
 | Milestone | Deliverable | Link |
 |---|---|---|
@@ -43,7 +57,7 @@ Sign in as `percy@example.edu`, `riley@example.edu` or `alex@example.edu` with p
 
 ## Try matching
 
-Each date is matched once, starting the day before it. Admins can run matching early with **Run matching** on the plans page.
+Each date is matched once, starting the day before it. Admins can run matching early from **Admin** in the profile navigation menu (`/admin`).
 
 1. In `.env`, set a fresh `MONGODB_DATABASE` (for example `jam_demo`) and `ADMIN_EMAILS=you@school.edu,admin@example.edu`, using the email you will register with.
 2. With the server stopped, run `bun run build`, then `bun run seed:requests`. This creates about 60 users with requests for the earliest requestable date (two days from today, Boston time). It should end with `61 new requests for <date>`.
@@ -63,7 +77,9 @@ The seeded groups also show the failure cases: a group with too few seats (`NO_V
 
 ## Checks
 
-MongoDB must be running. Tests create and drop their own databases.
+Use a local MongoDB instance (the `mongo:8` service in `compose.yaml`) with permission to create/drop test databases. Do not point tests at the deployed database. Install dependencies and copy `.env.example` as described above first. Tests choose isolated database names and clean up their data. No Gemini credentials are needed: `tests/setup.ts` disables live Gemini and wikiHow requests.
+
+Run all checks:
 
 ```sh
 bun run generate   # regenerate contracts after changing specs or compositions
@@ -71,6 +87,14 @@ bun run check      # spec, contract and type checks
 bun test
 bun run build
 ```
+
+To run just the standalone concept suites:
+
+```sh
+bun test tests/characterizing.test.ts tests/matching.test.ts tests/event-generating.test.ts tests/inviting.test.ts
+```
+
+Authentication and Sessioning behavior is covered through `bun test tests/http.test.ts`; `bun test tests/full-journey.test.ts` covers reactions and lifecycle recovery. The full suite also covers the pure planner, concept boundaries, catalog, event-copy validation and wikiHow failures. Strategy comments in the test files identify partitions and boundary cases. [The validation log](docs/VALIDATION.md) records the earlier results and remaining manual checks.
 
 ## Code layout
 
@@ -88,5 +112,5 @@ bun run build
 
 - The `.edu` suffix is checked, but email ownership is not verified.
 - Venues are sample cafés, not reservations or partnerships.
-- Skills, structured activities (such as bands), history-aware matching and no-show penalties are not implemented. See [ConceptDesign.md](ConceptDesign.md#development-plan).
+- Skills, structured activities (such as bands), history-aware matching and no-show penalties are not implemented. See [DevelopmentPlan.md](DevelopmentPlan.md).
 - There is no clock concept. The server runs matching and event reviews at startup and every five minutes.

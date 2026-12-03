@@ -80,7 +80,7 @@ Feature: No in-app messaging
 Observation: JAM has no way to message or follow other attendees, so connections must continue in person.  
 Consequence: Event attendees who would like to pursue a friendship are forced to favor in-person interactions and exchange information on their own terms. Also, no one will be able to contact them uninvited.  
 Design response: Keep messaging out, and end each event with an in-app prompt encouraging attendees to swap contact details in person.  
-Current status: There is no messaging. The end-of-event prompt is not yet implemented.
+Current status: There is no messaging. Ended accepted invitations now suggest exchanging contact details in person; JAM does not store or share those details.
 
 ## Insight \#4
 
@@ -100,11 +100,11 @@ Feature: Automatic event matching
 Observation: Matching happens automatically according to shared interests, availability, and location.  
 Consequence: A beginner matched with advanced people may feel out of place, and an advanced person with beginners may feel unchallenged. Strict matching avoids this but limits learning, creating tension between proficiency and inclusion.  
 Design response: Present every event as beginner-friendly. Later, split profiles into skills (good at) and interests (want to learn), and make experience-required events opt-in.  
-Current status: Profiles hold interests only, and the app states that no experience is needed. The skills/interests split is planned for the beta.
+Current status: Profiles hold interests only, and the app states that no experience is needed. The skills/interests split is deferred beyond the beta; current events are beginner-friendly and match interests only.
 
 # Concept design
 
-This section describes the concepts as implemented in the alpha. The engine-format specifications in [design/concepts](design/concepts/) are the source of truth, the reactions are described in [design/compositions/Application.md](design/compositions/Application.md), and [docs/DECISIONS.md](docs/DECISIONS.md) records how and why each concept changed from the original F3 design.
+This section describes the concepts as implemented in the beta. The engine-format specifications in [design/concepts](design/concepts/) are the source of truth, the reactions are described in [design/compositions/Application.md](design/compositions/Application.md), and [docs/DECISIONS.md](docs/DECISIONS.md) records how and why each concept changed from the original F3 design.
 
 ### **concept Authenticating**
 
@@ -134,7 +134,7 @@ login (email: String, password: String) : (user: User)
 
 **then** return the user
 
-**note** The .edu suffix is checked, but ownership of the mailbox is not verified in the alpha.
+**note** The .edu suffix is checked, but ownership of the mailbox is not verified in the beta.
 
 ### **concept Sessioning**
 
@@ -206,7 +206,7 @@ removeInterest (user: User, tag: String) : (tag: String)
 
 **then** remove the normalized tag from the profile's interests if it is there
 
-**note** The original design stored typed Information items (INTEREST or SKILL). The alpha keeps interests only, because matching uses only interests and the skills/interests split is planned for the beta. Each user has exactly one profile, so actions take the user rather than a profile.
+**note** The original design stored typed Information items (INTEREST or SKILL). The beta keeps interests only because matching uses only interests; the skills/interests split is deferred. Each user has exactly one profile, so actions take the user rather than a profile.
 
 ### **concept Matching**
 
@@ -494,63 +494,16 @@ If too few people had wanted to scrapbook that day, JAM would have tried to matc
 
 # Design summary
 
-Our design aims to make creative hobbies in a group setting feel approachable. The visual study uses pastel colors for backgrounds and large blocks, with brighter, more vivid colors for buttons and text so they stay noticeable. The alpha uses a plain black-and-white layout while the interaction design settles; the pastel visual design is planned for the beta.
+Our design aims to make creative hobbies in a group setting feel approachable. The visual study uses pastel colors for backgrounds and large blocks, with brighter, more vivid colors for buttons and text so they stay noticeable. The beta implements a mauve/cream stationery interface with colored interest tiles, illustrated request and invitation entry points, and consistent typography and controls. [The updated interface design](docs/BETA-DESIGN.md) documents the shipped screens and journeys; the linked slides above remain the original F3 visual study.
 
-Whether the app feels low-stakes also depends on who a user is matched with. The alpha keeps profiles to interests only and presents every event as needing no experience. Splitting skills from interests, and possibly asking what skill level a user is comfortable with, are planned for the beta.
+Whether the app feels low-stakes also depends on who a user is matched with. The beta keeps profiles to interests only and presents every event as needing no experience. Skills, proficiency questions, and structured activities are deferred beyond this checkpoint.
 
 To avoid overbooking a location, each venue has a JAM seat count, a daily event limit, and opening hours, and overlapping events at one venue share its seats. Ties are spread across venues so that events do not cluster at one café. The current venues are sample cafés, not partnerships.
 
-A secondary purpose of this app is to promote in-person connections, which motivates two more decisions. First, we think messaging beforehand can ruin that magic by letting users renegotiate meeting times or judge who they are meeting in advance, so JAM has no messaging. Second, we would like to avoid repeat matches. Matching is currently deterministic and not yet history-aware; preferring people who have not met recently is future work. Sharing contact details at the end of an event, for those who opt in, is another idea for later.
+A secondary purpose of this app is to promote in-person connections, which motivates two more decisions. First, we think messaging beforehand can ruin that magic by letting users renegotiate meeting times or judge who they are meeting in advance, so JAM has no messaging. Second, we would like to avoid repeat matches. Matching is currently deterministic and not yet history-aware; preferring people who have not met recently is future work. An ended accepted invitation suggests exchanging contact details in person; the app does not collect or share them.
 
 To encourage people to show up, answers are firm: accepting or declining is final, invitations expire after six hours, a warning explains the consequences before a user cancels after accepting, and an event only goes ahead once three people accept. Whether to add a deposit or a reliability score is still undecided.
 
 # Development plan
 
-Deliverables, checkpoint date, responsibility, key risks and how we will mitigate them, and fallback option if something turns out to be unimplementable.
-
-| Deadline | Checkpoint |
-| :---- | :---- |
-| Sat Nov 21, 11:59 PM | F4 Alpha PRs ready (each lead’s slice, open for review) |
-| Mon Nov 23, 11:59 PM | F4 Alpha reviewed version (reviews done, comments fixed, merged) |
-| Sat Nov 28, 11:59 PM | F5 Beta code done (PRs ready) |
-| Mon Nov 30, 11:59 PM | Beta reviewed version (reviews done, comments fixed, merged) |
-
-| Section | Covers | F4 lead | F4 reviewer | F5 lead | F5 reviewer |
-| :---- | :---- | :---- | :---- | :---- | :---- |
-| Profiles & accounts | Characterizing, login, profile UI | Milin | Sophia | Rachel | Estrella |
-| Matching & events | EventGenerating, venues, capacity | Estrella | Rachel | Milin | Sophia |
-| Invitations & syncs | Inviting, both reactions, inbox UI | Sophia | Milin | Estrella | Rachel |
-| App shell & integration | Repo, DB, router, layout, seed data, deploy | Rachel | Estrella | Sophia | Milin |
-
-F4 Alpha deliverables, as delivered:
-
-* **Profiles & accounts:** sign-up, login and logout with session cookies; Characterizing with create, addInterest and removeInterest; interest selection with suggested tags, custom tags and a "did you mean" nudge for typos. Skills, and availability and location on the profile, moved out of scope: availability and location are given per request instead.
-* **Matching & events:** a new Matching concept for date-based requests and once-per-date matching by interest similarity, shared free time and reach; EventGenerating plans venues, start times and splits within seats, daily limits and opening hours, and confirms, cancels or finishes events. Structured activities were deferred.
-* **Invitations & sync:** invite, accept, decline, cancel and closeEvent with six-hour deadlines and final answers; the reactions that plan events, invite members, update accepted counts and close requests; the invitation inbox.
-* **App shell & integration:** Vue and Bun app on the course sync engine with MongoDB, cookie authentication, admin "Run matching" and cancel controls, seed scripts, generated API contracts, and tests. Deployment is still outstanding.
-
-F5 Beta deliverables (remaining):
-
-* **Profiles & accounts:** skills vs. interests split, beginner-friendly default, and the comfort question and contact opt-in as stretch items.
-* **Matching & events:** history-aware matching, a related-interest fallback when a group cannot be seated, and backfill after declines.
-* **Invitations & sync:** the no-show incentive, a possible 24-hour response window, and whether CANCELLED should mean only "event cancelled".
-* **App shell & integration:** deployment, a pastel visual design, and a "my events" view.
-
-| Risk | Mitigation | Fallback |
-| ----- | ----- | ----- |
-| Structured matching (bands, jam sessions) is too hard, since match has to fill all required roles.  | Alpha only does “unstructured plus simple structured.” We hardcode a small set of structured activities with fixed required skills. | Unstructured matching only: shared interest, time, and location. |
-| The pool is too small, so users get repeat matches or none.  | History-aware randomized match that prioritizes users not invited recently. Unmatched candidates stay in the pool. The admin “run matching” button lets us rerun on demand.  | Treat history-awareness as a preference, not a rule, and relax min so users still get matched.  |
-| Venues get overbooked. | Capacity check in Alpha. Per-venue/day cap and a large enough list of locations in Beta. | One event per venue per time slot, with no cafe opt-in. |
-| Event rules are undecided (CONFIRMED/CANCELED, deleted events). | We decide at the Alpha review. An event is CONFIRMED once enough users accept, and CANCELED if not. Deleting an event removes its invitations. | An admin confirms or cancels events manually. |
-| No-show incentive is undecided (deposit vs. score). | Start with penalizing short-notice changes, with a clear cancellation deadline. | No penalty, only the deadline and a reminder. |
-| Beginners get matched with groups that are too experienced or too inexperienced. | Skills/interests split and beginner-friendly default. The comfort question is a stretch item. | Keep only the split and default, and let events mix skill levels. |
-
-
-Risk outcomes at alpha:
-
-* **Structured matching:** we took the fallback. The alpha matches unstructured activities on shared or related interests, time and location.
-* **Small pool:** related-interest matching and "Surprise me" widen each pool, and unmatched users are told why and choose another date. History-aware matching is not yet implemented.
-* **Venue overbooking:** per-venue seats, daily limits and opening hours are enforced, and overlapping events share a venue's seats.
-* **Event rules:** an event is confirmed at three acceptances and cancelled if it is short of three eight hours before it starts. Cancelling an event cancels its invitations, and admins can cancel events.
-* **No-show incentive:** answers are final and time-limited, with a warning before cancelling after accepting. No penalty yet.
-* **Beginner fit:** events are presented as needing no experience. The skills/interests split remains for the beta.
+The updated [F5 development plan](DevelopmentPlan.md) records progress since F4, changes in scope, ownership, risks, and remaining work through F7. The original F4 plan is preserved in Git history.
