@@ -542,3 +542,21 @@ dialog.walkthrough::backdrop { background: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .walkthrough-spotlight, .walkthrough-dots span { transition: none; }
 }
+
+/* Invitation activity plan: brief steps and the supplies each person brings, in the facts' style. */
+.invitation-plan { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; width: 100%; max-width: 720px; margin: 0 0 24px; border-top: 1px solid #d7bdc3; border-bottom: 1px solid #d7bdc3; padding: 20px 0; text-align: left; }
+.invitation-plan > section + section { border-left: 1px solid #d7bdc3; padding-left: 24px; }
+.invitation-plan h3 { margin: 0 0 10px; color: var(--text-accent); font: 700 .75rem var(--font-sans); text-transform: uppercase; letter-spacing: .12em; }
+.invitation-plan ol, .invitation-plan ul { margin: 0; padding-left: 20px; }
+.invitation-plan li { margin-bottom: 8px; padding-left: 4px; font-size: .9375rem; line-height: 1.55; overflow-wrap: anywhere; }
+.invitation-plan li:last-child { margin-bottom: 0; }
+.invitation-plan li::marker { color: var(--text-accent); font-weight: 600; }
+@media (max-width: 600px) {
+  .invitation-plan { grid-template-columns: 1fr; gap: 18px; }
+  .invitation-plan > section + section { border-left: 0; padding-left: 0; }
+}
+.invitation-guide { display: block; color: var(--text-accent); font: 500 1.125rem/1.35 var(--font-heading); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+.invitation-guide span { display: inline-block; width: 100%; margin-top: 6px; color: var(--muted); font: 400 .875rem var(--font-sans); text-decoration: none; }
+.invitation-guide:hover { color: var(--merlot); }
+.walkthrough-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.walkthrough-nav button { min-height: 44px; }

@@ -117,3 +117,41 @@ Observed by the implementer (agent) on 2026-11-23 with Bun 1.4.3 and MongoDB 8 (
 **Not checked by automated tests:** the new date picker, the Location group (Near / Within) and the interest-button hover on the request page. These have no UI tests. A browser check is needed for: choosing a date, keyboard navigation in the calendar, and the layout on a phone-width screen.
 
 **Not yet done:** deployment, a narrated recording, and a full browser walkthrough of matching, invitations and event confirmation.
+
+## Beta
+
+Changes covered: the first-time walkthrough (including Skip tour on every step), clearer text-link buttons, activity supplies on invitations, and wikiHow guides that replace generated steps. See the Beta section of [DECISIONS.md](DECISIONS.md).
+
+### Automated
+
+New and changed tests:
+
+- `event-copy.test.ts` (19 tests, up from 6): the model returns valid steps and supplies; the template has both; each kind of invalid list falls back to the template (missing, not an array, too few, too many, an empty item, an item over 120 characters); with a wikiHow guide, the prompt and response schema leave out steps and the guide replaces them, in model and template copy alike; a failed lookup means the model writes steps.
+- `wikihow.test.ts` (8 tests, new, with a fake `fetch`): candidate titles (known titles for suggested interests, verb forms, several words); the first existing article is used; a redirect to a wikiHow sister site is accepted; a redirect off wikiHow is ignored; when every candidate is missing there is no guide and that answer is cached; a network failure is not cached.
+- `tests/setup.ts` sets `WIKIHOW_GUIDES=off`, so no test reaches wikiHow or Gemini.
+
+### Observed
+
+Observed by the implementer (agent) on 2026-12-02 with Bun 1.4.2 and MongoDB 8 in Docker: `bun test` passes **115 tests across 11 files (1203 assertions)**. `bun run build`, `tsc` and `vue-tsc` pass. `bun run check` passes (same 19 `MISSING_ENDPOINT_FALLBACK` advisories). Before the new `.gitattributes`, `sync-engine artifacts check` failed on Windows because Git checked the generated files out with CRLF line endings. Regenerating them changed no content.
+
+| File | Tests |
+|---|---|
+| `http.test.ts` | 22 |
+| `event-copy.test.ts` | 19 |
+| `matching.test.ts` | 15 |
+| `event-planner.test.ts` | 12 |
+| `full-journey.test.ts` | 12 |
+| `event-generating.test.ts` | 8 |
+| `wikihow.test.ts` | 8 |
+| `characterizing.test.ts` | 6 |
+| `inviting.test.ts` | 6 |
+| `catalog.test.ts` | 4 |
+| `concept-boundaries.test.ts` | 3 |
+
+Live checks, run locally with real services:
+
+- **wikiHow:** all 13 suggested interests resolve to a guide (e.g. painting → *How to Paint*, creative writing → *How to Write Creatively* on wikihow.life), each in about half a second. Custom interests crochet, calligraphy and zine also resolve; "bead making" has no guide.
+- **Gemini (Vertex AI):** for guitar, the response had a guide link, supplies and no steps. For bead making, the model wrote four steps and four supplies.
+- **Browser (Rachel):** registering a new account shows the tour once; signing out and back in, or reloading, does not show it. After `seed:requests` and Run matching on a fresh database, a guitar invitation showed the *How to Play Guitar* link and the "What to bring" list.
+
+**Not yet done:** a browser check that Skip tour now exits from steps 2–5, the tour and invitation lists on a real phone (only DevTools device mode was suggested), screen-reader testing of the tour, and the wikiHow lookup from the deployed server, which may be rate-limited or blocked differently from a home connection; if so, events fall back to generated steps.

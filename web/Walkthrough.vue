@@ -96,12 +96,16 @@ onUnmounted(() => {
           <span v-for="(_, i) in steps" :key="i" :class="{ active: i === index }"></span>
         </div>
         <div class="walkthrough-actions">
-          <button v-if="index === 0" class="text-button" type="button" @click="finish()">{{ copy.walkthrough.skip }}</button>
-          <button v-else class="text-button" type="button" @click="index--">{{ copy.walkthrough.back }}</button>
-          <button v-if="!last" class="solid-button" type="button" autofocus @click="index++">
-            {{ index === 0 ? copy.walkthrough.start : copy.walkthrough.next }}
-          </button>
-          <button v-else class="solid-button" type="button" @click="finish('/interests')">{{ copy.walkthrough.finish }}</button>
+          <!-- Skip tour keeps the same place and meaning on every step, so a click there always exits. -->
+          <button v-if="!last" key="skip" class="text-button" type="button" @click="finish()">{{ copy.walkthrough.skip }}</button>
+          <span v-else></span>
+          <div class="walkthrough-nav">
+            <button v-if="index > 0" key="back" class="outline-button" type="button" @click="index--">{{ copy.walkthrough.back }}</button>
+            <button v-if="!last" key="next" class="solid-button" type="button" autofocus @click="index++">
+              {{ index === 0 ? copy.walkthrough.start : copy.walkthrough.next }}
+            </button>
+            <button v-else key="finish" class="solid-button" type="button" @click="finish('/interests')">{{ copy.walkthrough.finish }}</button>
+          </div>
         </div>
       </section>
     </dialog>
