@@ -30,6 +30,7 @@ Deployment revision and preparation status are recorded in [the deployment guide
 | F4 | Generated API documentation | [generated/jam-alpha.md](generated/jam-alpha.md) |
 | F4 | Design notes | [docs/DECISIONS.md](docs/DECISIONS.md) |
 | F4 | Validation and test results | [docs/VALIDATION.md](docs/VALIDATION.md) |
+| F6 | User testing | [docs/USER_TESTING.md](docs/USER_TESTING.md) |
 
 [ConceptDesign.md](ConceptDesign.md) and [ProblemFraming.md](ProblemFraming.md) describe the current implementation. Earlier versions are in the Git history, and [docs/DECISIONS.md](docs/DECISIONS.md) explains each change.
 
