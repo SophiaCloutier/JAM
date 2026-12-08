@@ -207,6 +207,10 @@ h1, h2, h3, p { margin-top: 0; }
 .text-button { border: 0; border-bottom: 1px solid currentColor; padding: 2px 0; color: inherit; background: transparent; }
 .suggestion .text-button { margin-left: 6px; }
 .selection-count { margin: 19px 0 0; color: var(--moss); font-size: .72rem; }
+.save-status { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; color: var(--muted); font-size: .875rem; }
+.save-dot { color: #2e8b3e; font-weight: 700; }
+.save-status.saving .save-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); animation: save-pulse 1s ease-in-out infinite; }
+@keyframes save-pulse { 50% { opacity: .25; } }
 
 /* Request form */
 .request-panel form, .auth-panel form { display: grid; gap: 20px; }
@@ -357,6 +361,7 @@ footer { display: flex; justify-content: space-between; margin-top: 48px; paddin
   .pop-enter-active, .celebrating .envelope-arrow { animation: none; }
   .pigeon-walker, .pigeon .head, .pigeon .leg-a, .pigeon .leg-b, .pigeon .wing { animation: none; }
   .confetti { display: none; }
+  .save-status.saving .save-dot { animation: none; }
 }
 
 /* Shared surfaces and typography */

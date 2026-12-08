@@ -5,7 +5,7 @@ import { mosaicPalette } from './palette';
 import PageHelp from './PageHelp.vue';
 import { MAX_INTERESTS, useInterests } from './useInterests';
 import { didYouMean, suggestedTags } from '../shared/catalog';
-const { tags, customs, error, notice, load, toggle, addCustom } = useInterests();
+const { tags, customs, pending, error, notice, load, toggle, addCustom } = useInterests();
 const custom = ref(''),
   loadError = ref('');
 const suggestion = computed(() => didYouMean(custom.value));
@@ -62,5 +62,9 @@ onMounted(() => {
     </form>
     <p v-if="error" class="field-error" role="alert">{{ error }}</p>
     <p class="selection-count">{{ copy.interests.count(tags.length, MAX_INTERESTS) }}</p>
+    <p class="save-status" :class="{ saving: pending.size }" role="status">
+      <span class="save-dot" aria-hidden="true">{{ pending.size ? '' : '✓' }}</span>
+      {{ pending.size ? copy.interests.saving : copy.interests.saved }}
+    </p>
   </article>
 </template>

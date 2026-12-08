@@ -176,6 +176,8 @@ export const copy = {
     already: (tag: string) => `"${tag}" is already one of your interests.`,
     tooMany: (max: number) => `You can pick up to ${max} interests. Deselect one to add another.`,
     invalid: 'Interests must be 2–40 characters and start with a letter.',
+    saving: 'Saving…',
+    saved: 'Autosaved',
   },
 
   history: {
