@@ -60,11 +60,11 @@ request offers, which is how the two request options are realised:
 ## Events and invitations
 
 When a date finishes, its complete clusters are [passed to EventGenerating](reaction:Meetups.GenerateForMatch) as opaque JSON:
-each cluster's tag, full shared window, shared reachable areas and members. `EventGenerating.plan` plans the whole date once,
+each cluster's tag, full shared window, shared reachable areas and members. `EventGenerating.plan` plans each scheduled date or manual batch once,
 without any notion of similarity. It chooses a venue in one of the cluster's areas, a start time on the grid inside the cluster's window
 and the venue's opening hours, and splits of three to fifteen people, with overlapping events at one venue sharing its seats and a
 daily event limit per venue. Leftovers may take spare seats in another event with the same tag that fits their own cluster.
-[Recovery](reaction:Meetups.RecoverDrafts) plans dates whose clusters were left complete by an interrupted run; planning is idempotent per date.
+[Recovery](reaction:Meetups.RecoverDrafts) plans clusters left complete by an interrupted run; planning is idempotent per date and batch.
 Each planned event [invites its members](reaction:Meetups.InviteParticipants), and [delivery recovery](reaction:Meetups.RecoverDeliveries)
 re-sends idempotently. The seated request ids are then [reported to Matching](reaction:Meetups.SettlePlan): a cluster with any seated
 member is generated, otherwise failed, and members who got no seat become unmatched (`NO_VENUE`).
@@ -95,10 +95,12 @@ requests unmatched (`EVENT_CANCELLED`) so users choose another date; other outco
 [My events](reaction:Meetups.Events) joins the user's invitations with live event details through the [events read model](former:Meetups.MyEvents).
 Admins see [all events](reaction:Meetups.Admin) through the [admin read model](former:Meetups.AdminEvents) and can
 [cancel an event](reaction:Meetups.CancelEvent), which [closes its cluster and invitations](reaction:Meetups.AdminCancelled).
+Admins can [run another batch for one future date](reaction:Meetups.RunDate) while it is open to new requests.
 
 ```endpoints
 Meetups.Events at /events/mine
 Meetups.Admin at /admin/events
 Meetups.Run at /admin/run
+Meetups.RunDate at /admin/run-date
 Meetups.CancelEvent at /admin/cancel
 ```

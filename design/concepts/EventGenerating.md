@@ -2,7 +2,7 @@
 ## Purpose
 Turn a date's groups into concrete events at venues, within opening hours, venue seats and each group's shared free time and reach.
 ## Principle
-Plan each date once: choose venues, grid start times and splits so that every event has three to fifteen people, lies inside its group's shared window, is at a venue in one of the group's reachable areas, never pushes overlapping events at one venue past its seats, and keeps each venue within its daily event limit. People who cannot be seated are left out. Then confirm three acceptances, cancel events short of three at the cutoff, and complete confirmed events after their end.
+Plan each scheduled date or manual batch once: choose venues, grid start times and splits so that every event has three to fifteen people, lies inside its group's shared window, is at a venue in one of the group's reachable areas, never pushes overlapping events at one venue past its seats, and keeps each venue within its daily event limit. People who cannot be seated are left out. Then confirm three acceptances, cancel events short of three at the cutoff, and complete confirmed events after their end.
 ## Types
 ```types
 external Group
@@ -13,6 +13,7 @@ external Request
 ```state
 a set of Plans with
   a date String
+  a batch String
 a set of Events with
   a plan Plan
   a group Group
@@ -32,10 +33,10 @@ a set of Reviews with
 ```
 ## Actions
 ```actions
-plan(date: String, clusters: String) : returns (plan: Plan)
+plan(date: String, batch: String, clusters: String) : returns (plan: Plan)
   where preconditions hold
   then
-    reuse the date's existing plan, or plan events for the date's groups and store them with their placed members under a new plan
+    reuse the batch's existing plan, or plan events for the batch's groups around existing events and store them with their placed members under a new plan
     returns plan
 review(event: Event, count: Number) : returns (event: Event, group: Group, status: String, locked: Flag)
   where the event does not exist

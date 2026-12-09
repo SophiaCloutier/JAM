@@ -18,7 +18,7 @@ export function buildServer() {
    * Matching opens due dates (reactions run the matching chain, generation and invitations),
    * then EventGenerating settles events past their cutoff or end. */
   async function poke() {
-    await application.concepts.Matching.openDue({ force: false });
+    await application.concepts.Matching.openDue({ force: false, date: '' });
     await application.whenIdle();
     await application.concepts.EventGenerating.reviewDue({});
     await application.whenIdle();

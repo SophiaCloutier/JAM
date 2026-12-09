@@ -203,6 +203,18 @@ describe('planEvents: invariants', () => {
 });
 
 describe('planEvents: venue limits', () => {
+  test('earlier batches count toward venue seats and daily limits', () => {
+    const full = cafe('Full', 'Campus', 5);
+    const capped = cafe('Capped', 'Campus', 10, { dailyCap: 1 });
+    const available = cafe('Available', 'Campus', 8);
+    const events = plan([cluster('guitar', 3, '12:00', '14:00')], [full, capped, available], {
+      reservations: [
+        { venue: full.name, start: at('12:00'), end: at('14:00'), capacity: 3 },
+        { venue: capped.name, start: at('10:00'), end: at('12:00'), capacity: 3 },
+      ],
+    });
+    expect(events.map(event => event.venue)).toEqual([available.name]);
+  });
   // covers: seats shared with an overlapping event
   test('overlapping events at one venue share its seats', () => {
     const venue = cafe('Shared', 'Campus', 10);

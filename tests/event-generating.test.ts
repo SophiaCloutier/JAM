@@ -72,7 +72,7 @@ function cluster(id: string, n: number, options: ClusterOptions = {}) {
 }
 
 function planSaturday(...clusters: ReturnType<typeof cluster>[]) {
-  return events.plan({ date: SATURDAY, clusters: JSON.stringify(clusters) });
+  return events.plan({ date: SATURDAY, batch: '', clusters: JSON.stringify(clusters) });
 }
 
 async function placed(plan: string) {

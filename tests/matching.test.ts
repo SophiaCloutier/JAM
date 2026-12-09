@@ -34,7 +34,7 @@ process.env.MONGODB_DATABASE = `jam_matching_test_${crypto.randomUUID().replaceA
  *     - owner's waiting request
  *     - someone else's request
  *
- * openDue(force)
+ * openDue(force, date)
  *   partition on timing:
  *     - date not yet due
  *     - due (from the day before)
@@ -149,7 +149,7 @@ async function runChain(date = SATURDAY, caps = limits) {
 
 /** Opens due dates and returns the dates the run opened. */
 async function openDates(force: boolean) {
-  const { run } = await matching.openDue({ force });
+  const { run } = await matching.openDue({ force, date: '' });
   return (await matching._opened({ run })).map(r => r.date);
 }
 
@@ -258,7 +258,7 @@ describe('withdraw and missed dates', () => {
 
     await ask('b');
     now = bostonTime(SATURDAY, '09:00'); // the server was down for the whole of Friday
-    await matching.openDue({ force: false });
+    await matching.openDue({ force: false, date: '' });
     expect(await status('b')).toMatchObject({ status: 'UNMATCHED', reason: 'TOO_LATE' });
   });
 });
@@ -426,7 +426,7 @@ describe('settle', () => {
     const painting = complete.find(c => c.tag === 'painting')!;
     const seated = drawing.members.slice(0, 3).map(m => m.request);
 
-    await matching.settle({ date: SATURDAY, placed: JSON.stringify(seated) });
+    await matching.settle({ date: SATURDAY, batch: '', placed: JSON.stringify(seated) });
     for (const u of ['d1', 'd2', 'd3']) expect((await status(u)).status).toBe('MATCHED');
     for (const u of ['d4', 'p1', 'p2', 'p3'])
       expect(await status(u)).toMatchObject({ status: 'UNMATCHED', reason: 'NO_VENUE' });
@@ -435,7 +435,7 @@ describe('settle', () => {
 
     // A failed cluster cannot be activated or closed, and settling again changes nothing.
     await matching.close({ cluster: painting.cluster });
-    await matching.settle({ date: SATURDAY, placed: '[]' });
+    await matching.settle({ date: SATURDAY, batch: '', placed: '[]' });
     expect((await status('d1')).status).toBe('MATCHED');
 
     // Closing a generated cluster (for example when one of its events locks) never changes its requests.

@@ -286,6 +286,8 @@ h1, h2, h3, p { margin-top: 0; }
 .admin-panel { margin-top: 22px; display: grid; gap: 16px; }
 .admin-panel > p { margin: 0; color: var(--moss); font-size: .86rem; }
 .admin-panel > button { justify-self: start; }
+.admin-date-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.admin-date-form input { font: inherit; color: inherit; padding: 6px 8px; }
 .admin-event { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border-top: 1px solid color-mix(in srgb, var(--merlot) 30%, transparent); padding-top: 14px; }
 
 /* ---- Invitations ----------------------------------------------------------- */

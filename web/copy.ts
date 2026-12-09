@@ -242,8 +242,11 @@ export const copy = {
   admin: {
     title: 'Matching controls',
     intro: (earliest: string) =>
-      `Matching runs automatically the day before each date. Run it now to match every waiting date up to ${earliest}.`,
-    run: 'Run matching',
+      `Matching runs automatically the day before each date. The bulk run closes every waiting date up to ${earliest}.`,
+    run: 'Run bulk matching',
+    date: 'Matching date',
+    runDate: 'Run matching for this date',
+    repeat: 'Run a new batch for one date. New requests can still come in until the usual deadline.',
     ran: 'Matching finished. Unmatched people were asked to choose another date.',
     cancelEvent: 'Cancel event',
     cancelled: 'Event cancelled. Its participants were asked to choose another date.',

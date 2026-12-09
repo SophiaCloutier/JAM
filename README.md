@@ -11,7 +11,7 @@ JAM matches beginners in Boston into small groups to try a creative hobby togeth
 | Concept tests and instructions | [Checks](#checks), [tests](tests/), [validation record](docs/VALIDATION.md) |
 | Updated F3 designs | [Concept design and journey](ConceptDesign.md), [beta interface and journeys](docs/BETA-DESIGN.md), [concept specifications](design/concepts/), [reactions/endpoints](design/compositions/Application.md) |
 | Updated development plan | [F5 plan and remaining F7 work](DevelopmentPlan.md) |
-| Deployment and demo setup | [Deployment guide](docs/DEPLOYMENT.md), [demo guide](docs/DEMO.md) |
+| Deployment and demo setup | [Deployment guide](docs/DEPLOYMENT.md), [poster demo guide](docs/POSTER-DEMO.md) |
 | Beta narrated recording | [demo here](https://youtu.be/idn_lBC6-Wo) |
 
 Deployment revision and preparation status are recorded in [the deployment guide](docs/DEPLOYMENT.md). Earlier local test results do not establish that the deployed revision works. Tests and user journeys were not rerun during this preparation pass, as requested; the team should complete its own walkthrough before F6.

@@ -7,8 +7,10 @@ import { addDays, leadDays, localDay } from '../shared/catalog';
 const events = ref<Array<{ event: string; title: string; status: string }>>([]),
   busy = ref(false),
   error = ref(''),
-  notice = ref('');
-const earliest = computed(() => addDays(localDay(Date.now()), leadDays));
+  notice = ref(''),
+  matchingDate = ref('');
+const today = localDay(Date.now());
+const earliest = computed(() => addDays(today, leadDays));
 async function refresh() {
   const result = await loadAdminEvents();
   if (result === null) throw new Error(copy.errors.FORBIDDEN);
@@ -43,6 +45,12 @@ onMounted(() => act(refresh, ''));
     <button class="solid-button" type="button" :disabled="busy" @click="act(() => api('/admin/run'), copy.admin.ran)">
       {{ copy.admin.run }}
     </button>
+    <form class="admin-date-form" @submit.prevent="act(() => api('/admin/run-date', { date: matchingDate }), copy.admin.ran)">
+      <label for="matching-date">{{ copy.admin.date }}</label>
+      <input id="matching-date" v-model="matchingDate" type="date" :min="addDays(today, 1)" required :disabled="busy" />
+      <button class="outline-button" type="submit" :disabled="busy || !matchingDate">{{ copy.admin.runDate }}</button>
+    </form>
+    <p>{{ copy.admin.repeat }}</p>
     <div v-for="event in events" :key="event.event" class="admin-event">
       <b>{{ event.title }}</b> · {{ event.status
       }}<button

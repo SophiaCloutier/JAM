@@ -26,6 +26,7 @@ export type PlanInput = {
   date: string;
   clusters: PlanCluster[];
   venues: Venue[];
+  reservations?: { venue: string; start: number; end: number; capacity: number }[];
   /** No event may start before this instant (now + cutoff + response window). */
   earliest: number;
   duration: number;
@@ -112,7 +113,10 @@ export function planEvents(input: PlanInput): PlannedEvent[] {
 
   const unplaced = (c: PlanCluster) => people.get(c.cluster)!.filter(p => !placed.has(p.request));
   const fits = (c: PlanCluster, s: Session) => c.start <= s.start && c.end >= s.end && c.areas.includes(s.venue.area);
-  const eventsAt = (venue: Venue) => open.filter(e => e.venue === venue);
+  const eventsAt = (venue: Venue) => [
+    ...open.filter(e => e.venue === venue).map(e => ({ start: e.start, end: e.end, capacity: e.members.length })),
+    ...(input.reservations ?? []).filter(e => e.venue === venue.name),
+  ];
   const tieKey = (s: Session, tag: string) => `${seed}|${date}|${s.venue.name}|${s.start}|${tag}`;
 
   /** Largest number of JAM seats taken at any moment of [start, end) at this venue. */
@@ -121,7 +125,7 @@ export function planEvents(input: PlanInput): PlannedEvent[] {
     const moments = [start, ...here.map(e => e.start).filter(p => p > start && p < end)];
     let most = 0;
     for (const moment of moments) {
-      const seated = here.filter(e => e.start <= moment && moment < e.end).reduce((n, e) => n + e.members.length, 0);
+      const seated = here.filter(e => e.start <= moment && moment < e.end).reduce((n, e) => n + e.capacity, 0);
       most = Math.max(most, seated);
     }
     return most;

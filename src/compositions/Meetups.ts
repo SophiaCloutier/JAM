@@ -103,17 +103,17 @@ const Finish = reaction(({ date }) =>
 
 // ---- Event planning and invitations ---------------------------------------
 // Clusters cross as opaque JSON (tag, shared window, shared areas, members). EventGenerating plans venues,
-// times and splits for a whole date once; it never sees similarity. Planning is idempotent per date, so recovery
+// times and splits for each batch once; it never sees similarity. Planning is idempotent per date and batch, so recovery
 // simply runs it again.
-const GenerateForMatch = reaction(({ date, clusters }) =>
+const GenerateForMatch = reaction(({ date, batch, clusters }) =>
   when(Matching.finish({}).responds({}))
-    .where(Matching._planning({}).is({ date, clusters }))
-    .then(EventGenerating.plan({ date, clusters })),
+    .where(Matching._planning({}).is({ date, batch, clusters }))
+    .then(EventGenerating.plan({ date, batch, clusters })),
 );
-const RecoverDrafts = reaction(({ date, clusters }) =>
+const RecoverDrafts = reaction(({ date, batch, clusters }) =>
   when(Matching.openDue({}).responds({}))
-    .where(Matching._planning({}).is({ date, clusters }))
-    .then(EventGenerating.plan({ date, clusters })),
+    .where(Matching._planning({}).is({ date, batch, clusters }))
+    .then(EventGenerating.plan({ date, batch, clusters })),
 );
 const InviteParticipants = reaction(({ plan, event, start, end, deadline, details, invitee, request }) =>
   when(EventGenerating.plan({}).responds({ plan }))
@@ -125,10 +125,10 @@ const InviteParticipants = reaction(({ plan, event, start, end, deadline, detail
 );
 // Status only: clusters with a seated member become generated, others failed;
 // unseated members become unmatched (NO_VENUE).
-const SettlePlan = reaction(({ date, plan, placed }) =>
-  when(EventGenerating.plan({ date }).responds({ plan }))
+const SettlePlan = reaction(({ date, batch, plan, placed }) =>
+  when(EventGenerating.plan({ date, batch }).responds({ plan }))
     .where(EventGenerating._placed({ plan }).is({ placed }))
-    .then(Matching.settle({ date, placed })),
+    .then(Matching.settle({ date, batch, placed })),
 );
 const RecoverDeliveries = reaction(({ event, start, end, deadline, details, invitee, request }) =>
   when(Matching.openDue({}).responds({}))
@@ -235,9 +235,18 @@ const Run = endpoint(
   ({ session, user, run }) =>
     receive({ session })
       .then(Sessioning.authorize({ session }).responds({ user }))
-      .then(Matching.openDue({ force: true }).responds({ run }))
+      .then(Matching.openDue({ force: true, date: '' }).responds({ run }))
       .then(respond({ run })),
   { input: { required: ['session'] }, validators: { input: sessionInput } },
+);
+const RunDate = endpoint(
+  '/admin/run-date',
+  ({ session, user, date, run }) =>
+    receive({ session, date })
+      .then(Sessioning.authorize({ session }).responds({ user }))
+      .then(Matching.openDue({ force: true, date }).responds({ run }))
+      .then(respond({ run })),
+  { input: { required: ['session', 'date'] }, validators: { input: input(['session', 'date'], v => text(v.date, 10)) } },
 );
 const CancelEvent = endpoint(
   '/admin/cancel',
@@ -286,5 +295,6 @@ export const composition = {
   AdminEvents,
   Admin,
   Run,
+  RunDate,
   CancelEvent,
 };

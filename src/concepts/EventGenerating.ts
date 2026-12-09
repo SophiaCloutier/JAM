@@ -3,6 +3,7 @@ import { eventCopy } from '../event-copy.ts';
 import { venues } from '../venues.ts';
 import { planning, timing } from '../config.ts';
 import { planEvents, type PlanCluster } from '../event-planner.ts';
+import { localDay } from '../../shared/catalog.ts';
 
 type Member = { invitee: string; request: string };
 type EventRow = {
@@ -31,7 +32,7 @@ type EventRow = {
 };
 type Change = { event: string; group: string; status: string };
 type State = {
-  plans?: { plan: string; date: string }[];
+  plans?: { plan: string; date: string; batch?: string }[];
   events: EventRow[];
   reviews?: { review: string; changes: Change[] }[];
 };
@@ -42,16 +43,17 @@ export class EventGeneratingConcept {
   private readonly state = new AtomicState<State>('event_generating', () => ({ plans: [], events: [], reviews: [] }));
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** Plans a date once: venues, start times and splits for its clusters.
-   * Planning the same date again returns the same plan. */
-  async plan({ date, clusters }: { date: string; clusters: string }) {
-    const previous = (await this.state.read()).plans?.find(p => p.date === date);
+  /** Plans each scheduled date or manual batch once. */
+  async plan({ date, batch, clusters }: { date: string; batch: string; clusters: string }) {
+    const state = await this.state.read();
+    const previous = state.plans?.find(p => p.date === date && (p.batch ?? '') === batch);
     if (previous) return { plan: previous.plan };
 
     const planned = planEvents({
       date,
       clusters: this.#parseClusters(clusters),
       venues,
+      reservations: state.events.filter(e => localDay(e.start) === date && e.status !== 'CANCELLED'),
       earliest: this.now() + timing.cutoff + timing.response,
       duration: timing.duration,
       gridMinutes: planning.gridMinutes,
@@ -69,11 +71,11 @@ export class EventGeneratingConcept {
 
     return this.state.change(s => {
       s.plans ??= [];
-      const existing = s.plans.find(p => p.date === date);
+      const existing = s.plans.find(p => p.date === date && (p.batch ?? '') === batch);
       if (existing) return { plan: existing.plan };
 
       const plan = crypto.randomUUID();
-      s.plans.push({ plan, date });
+      s.plans.push({ plan, date, batch });
       planned.forEach((e, i) => {
         s.events.push({
           ...e,

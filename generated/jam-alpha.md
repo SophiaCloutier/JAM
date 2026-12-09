@@ -54,7 +54,7 @@ Defined in [EventGenerating](../design/concepts/EventGenerating.md), line 1.
 
 #### Actions
 
-- `plan(date: String, clusters: String) : returns (plan: Plan)`
+- `plan(date: String, batch: String, clusters: String) : returns (plan: Plan)`
 - `review(event: Event, count: Number) : returns (event: Event, group: Group, status: String, locked: Flag)`
   - Refuses `EVENT_UNAVAILABLE`: Event not found.
 - `reviewDue() : returns (review: Review)`
@@ -124,11 +124,13 @@ Defined in [Matching](../design/concepts/Matching.md), line 1.
   - Refuses `SLOT_UNAVAILABLE`: Choose a later date or wait for your open request.
 - `withdraw(user: User, request: Request) : returns (request: Request)`
   - Refuses `SLOT_UNAVAILABLE`: Only a waiting request can be withdrawn.
-- `openDue(force: Flag) : returns (run: Run)`
+- `openDue(force: Flag, date: String) : returns (run: Run)`
+  - Refuses `INVALID_SLOT`: Choose a future matching date.
+  - Refuses `SLOT_UNAVAILABLE`: No pending requests or matching has already run.
 - `form(date: String, stage: String, candidates: String, minScore: Number, limits: String) : returns (date: String, stage: String)`
 - `assign(date: String, stage: String, candidates: String, limits: String) : returns (date: String, stage: String)`
 - `finish(date: String) : returns (date: String)`
-- `settle(date: String, placed: String) : returns (date: String)`
+- `settle(date: String, batch: String, placed: String) : returns (date: String)`
 - `activate(cluster: Cluster, event: Event) : returns (cluster: Cluster)`
 - `abandon(cluster: Cluster) : returns (cluster: Cluster)`
 - `close(cluster: Cluster) : returns (cluster: Cluster)`
@@ -142,7 +144,7 @@ Defined in [Matching](../design/concepts/Matching.md), line 1.
 - `_chosen(date: String) : one (candidates: String)`
 - `_profile(date: String) : one (candidates: String)`
 - `_completed() : many (cluster: Cluster, area: String, tag: String, start: Number, end: Number, size: Number)`
-- `_planning() : many (date: String, clusters: String)`
+- `_planning() : many (date: String, batch: String, clusters: String)`
 - `_members(cluster: Cluster) : many (invitee: User, request: Request)`
 
 #### Instances
@@ -430,7 +432,7 @@ then
 
 Authored path: `Meetups.Admin`.
 - Covered by [JAM application](../design/compositions/Application.md), line 96.
-- Covered by [JAM application](../design/compositions/Application.md), line 101.
+- Covered by [JAM application](../design/compositions/Application.md), line 102.
 
 ```reaction
 when RequestBoundary.request (path: "/admin/events", requestId, session)
@@ -442,7 +444,7 @@ then
 
 Authored path: `Meetups.Admin`.
 - Covered by [JAM application](../design/compositions/Application.md), line 96.
-- Covered by [JAM application](../design/compositions/Application.md), line 101.
+- Covered by [JAM application](../design/compositions/Application.md), line 102.
 
 ```reaction
 when Sessioning.authorize (session, user), asked by Meetups.Admin
@@ -493,7 +495,7 @@ then
 
 Authored path: `Meetups.CancelEvent`.
 - Covered by [JAM application](../design/compositions/Application.md), line 97.
-- Covered by [JAM application](../design/compositions/Application.md), line 103.
+- Covered by [JAM application](../design/compositions/Application.md), line 105.
 
 ```reaction
 when RequestBoundary.request (event, path: "/admin/cancel", requestId, session)
@@ -505,7 +507,7 @@ then
 
 Authored path: `Meetups.CancelEvent`.
 - Covered by [JAM application](../design/compositions/Application.md), line 97.
-- Covered by [JAM application](../design/compositions/Application.md), line 103.
+- Covered by [JAM application](../design/compositions/Application.md), line 105.
 
 ```reaction
 when Sessioning.authorize (session, user), asked by Meetups.CancelEvent
@@ -519,7 +521,7 @@ then
 
 Authored path: `Meetups.CancelEvent`.
 - Covered by [JAM application](../design/compositions/Application.md), line 97.
-- Covered by [JAM application](../design/compositions/Application.md), line 103.
+- Covered by [JAM application](../design/compositions/Application.md), line 105.
 
 ```reaction
 when EventGenerating.cancel (event), asked by Meetups.CancelEvent#2
@@ -581,7 +583,7 @@ then
 
 Authored path: `Meetups.Events`.
 - Covered by [JAM application](../design/compositions/Application.md), line 95.
-- Covered by [JAM application](../design/compositions/Application.md), line 100.
+- Covered by [JAM application](../design/compositions/Application.md), line 101.
 
 ```reaction
 when RequestBoundary.request (path: "/events/mine", requestId, session)
@@ -593,7 +595,7 @@ then
 
 Authored path: `Meetups.Events`.
 - Covered by [JAM application](../design/compositions/Application.md), line 95.
-- Covered by [JAM application](../design/compositions/Application.md), line 100.
+- Covered by [JAM application](../design/compositions/Application.md), line 101.
 
 ```reaction
 when Sessioning.current (session, user), asked by Meetups.Events
@@ -675,9 +677,9 @@ Authored path: `Meetups.GenerateForMatch`.
 ```reaction
 when Matching.finish ()
 where
-  Matching._planning () has (clusters, date)
+  Matching._planning () has (batch, clusters, date)
 then
-  EventGenerating.plan (clusters, date)
+  EventGenerating.plan (batch, clusters, date)
 ```
 
 ### Meetups.InviteParticipants
@@ -821,16 +823,16 @@ Authored path: `Meetups.RecoverDrafts`.
 ```reaction
 when Matching.openDue ()
 where
-  Matching._planning () has (clusters, date)
+  Matching._planning () has (batch, clusters, date)
 then
-  EventGenerating.plan (clusters, date)
+  EventGenerating.plan (batch, clusters, date)
 ```
 
 ### Meetups.Run
 
 Authored path: `Meetups.Run`.
 - Covered by [JAM application](../design/compositions/Application.md), line 46.
-- Covered by [JAM application](../design/compositions/Application.md), line 102.
+- Covered by [JAM application](../design/compositions/Application.md), line 103.
 
 ```reaction
 when RequestBoundary.request (path: "/admin/run", requestId, session)
@@ -842,24 +844,64 @@ then
 
 Authored path: `Meetups.Run`.
 - Covered by [JAM application](../design/compositions/Application.md), line 46.
-- Covered by [JAM application](../design/compositions/Application.md), line 102.
+- Covered by [JAM application](../design/compositions/Application.md), line 103.
 
 ```reaction
 when Sessioning.authorize (session, user), asked by Meetups.Run
 then
-  Matching.openDue (force: true)
+  Matching.openDue (date: "", force: true)
 ```
 
 ### Meetups.Run#3
 
 Authored path: `Meetups.Run`.
 - Covered by [JAM application](../design/compositions/Application.md), line 46.
-- Covered by [JAM application](../design/compositions/Application.md), line 102.
+- Covered by [JAM application](../design/compositions/Application.md), line 103.
 
 ```reaction
-when Matching.openDue (force: true, run), asked by Meetups.Run#2
+when Matching.openDue (date: "", force: true, run), asked by Meetups.Run#2
 where
   earlier, RequestBoundary.request (path: "/admin/run", requestId, session)
+then
+  RequestBoundary.respond (requestId, run)
+```
+
+### Meetups.RunDate
+
+Authored path: `Meetups.RunDate`.
+- Covered by [JAM application](../design/compositions/Application.md), line 98.
+- Covered by [JAM application](../design/compositions/Application.md), line 104.
+
+```reaction
+when RequestBoundary.request (date, path: "/admin/run-date", requestId, session)
+then
+  Sessioning.authorize (session)
+```
+
+### Meetups.RunDate#2
+
+Authored path: `Meetups.RunDate`.
+- Covered by [JAM application](../design/compositions/Application.md), line 98.
+- Covered by [JAM application](../design/compositions/Application.md), line 104.
+
+```reaction
+when Sessioning.authorize (session, user), asked by Meetups.RunDate
+where
+  earlier, RequestBoundary.request (date, path: "/admin/run-date", requestId, session)
+then
+  Matching.openDue (date, force: true)
+```
+
+### Meetups.RunDate#3
+
+Authored path: `Meetups.RunDate`.
+- Covered by [JAM application](../design/compositions/Application.md), line 98.
+- Covered by [JAM application](../design/compositions/Application.md), line 104.
+
+```reaction
+when Matching.openDue (date, force: true, run), asked by Meetups.RunDate#2
+where
+  earlier, RequestBoundary.request (date, path: "/admin/run-date", requestId, session)
 then
   RequestBoundary.respond (requestId, run)
 ```
@@ -881,11 +923,11 @@ Authored path: `Meetups.SettlePlan`.
 - Covered by [JAM application](../design/compositions/Application.md), line 69.
 
 ```reaction
-when EventGenerating.plan (date, plan)
+when EventGenerating.plan (batch, date, plan)
 where
   EventGenerating._placed (plan) has (placed)
 then
-  Matching.settle (date, placed)
+  Matching.settle (batch, date, placed)
 ```
 
 ### Meetups.Submit
@@ -1224,6 +1266,7 @@ not listed here have no explicit input contract.
 - `/admin/cancel` — requires `session`, `event`
 - `/admin/events` — requires `session`
 - `/admin/run` — requires `session`
+- `/admin/run-date` — requires `session`, `date`
 - `/auth/current` — requires `session`
 - `/auth/login` — requires `email`, `password`
 - `/auth/logout` — requires `session`

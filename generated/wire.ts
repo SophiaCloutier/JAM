@@ -41,7 +41,17 @@ export type JamWire = {
     output: {
       "run": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["openDue"]>>, ["run"]>>;
     };
-    error: { error: AppWideError | "FORBIDDEN" | "INVALID_INPUT" | "INVITATION_UNAVAILABLE" | "UNKNOWN_SESSION" };
+    error: { error: AppWideError | "FORBIDDEN" | "INVALID_INPUT" | "INVALID_SLOT" | "INVITATION_UNAVAILABLE" | "SLOT_UNAVAILABLE" | "UNKNOWN_SESSION" };
+  };
+  "/admin/run-date": {
+    input: {
+      "date": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["openDue"]>[0], ["date"]>>;
+      "session": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Sessioning"]["authorize"]>[0], ["session"]>>;
+    };
+    output: {
+      "run": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["openDue"]>>, ["run"]>>;
+    };
+    error: { error: AppWideError | "FORBIDDEN" | "INVALID_INPUT" | "INVALID_SLOT" | "INVITATION_UNAVAILABLE" | "SLOT_UNAVAILABLE" | "UNKNOWN_SESSION" };
   };
   "/auth/current": {
     input: {
@@ -235,6 +245,15 @@ export type JamWireHttp = {
   };
   "/admin/run": {
     input: Record<string, never>;
+    output: {
+      "run": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["openDue"]>>, ["run"]>>;
+    };
+    error: { error: HttpAppWideError | "CONFLICT" | "FORBIDDEN" | "INVALID_REQUEST" | "UNAUTHORIZED" };
+  };
+  "/admin/run-date": {
+    input: {
+      "date": Jsonify<AtPath<Parameters<(typeof ApplicationConceptSet.concepts)["Matching"]["openDue"]>[0], ["date"]>>;
+    };
     output: {
       "run": Jsonify<AtPath<Awaited<ReturnType<(typeof ApplicationConceptSet.concepts)["Matching"]["openDue"]>>, ["run"]>>;
     };

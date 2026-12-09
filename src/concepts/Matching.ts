@@ -34,6 +34,7 @@ type RequestRow = {
 type ClusterStatus = 'FORMING' | 'COMPLETE' | 'GENERATED' | 'FAILED' | 'CLOSED';
 type ClusterRow = {
   cluster: string;
+  batch?: string;
   date: string;
   tag: string;
   members: string[];
@@ -50,6 +51,7 @@ type Pool = {
   clusters: ClusterRow[];
   runs: { run: string; dates: string[] }[];
   opened: string[];
+  manual?: Record<string, string>;
 };
 type Candidate = { request: string; tags: string[] };
 type Window = { start: number; end: number; areas: string[] };
@@ -149,23 +151,32 @@ export class MatchingConcept {
     });
   }
 
-  /** Opens every due date exactly once. Date D is due from the start of D-1 (Boston time);
-   * `force` also opens dates up to the earliest requestable date, for admin demos. */
-  async openDue({ force }: { force: boolean }) {
+  /** Opens due dates exactly once, or only the future date explicitly selected by an admin. */
+  async openDue({ force, date }: { force: boolean; date: string }) {
+    const selectedDate = date;
     return this.state.change(s => {
       const today = localDay(this.now());
+      if (selectedDate && (!isDay(selectedDate) || selectedDate <= today))
+        throw new InvalidSlot('Choose a future matching date.');
       const last = addDays(today, force ? timing.leadDays : timing.leadDays - 1);
       const due = [
         ...new Set(
           s.requests
-            .filter(r => r.status === 'PENDING' && r.date <= last && !s.opened.includes(r.date))
+            .filter(r => r.status === 'PENDING' && (selectedDate ? r.date === selectedDate : r.date <= last) &&
+              !s.opened.includes(r.date))
             .map(r => r.date),
         ),
       ].sort();
+      if (selectedDate && !due.length)
+        throw new SlotUnavailable(`No pending requests for ${selectedDate}, or submissions have closed for that date.`);
       const run = crypto.randomUUID(),
         dates: string[] = [];
       for (const date of due) {
-        s.opened.push(date);
+        if (date === selectedDate) {
+          (s.manual ??= {})[date] ??= run;
+        } else {
+          s.opened.push(date);
+        }
         // A date already reached cannot get an event with a response window, so it is not matched.
         if (date <= today)
           for (const r of s.requests.filter(r => r.date === date && r.status === 'PENDING')) {
@@ -225,6 +236,7 @@ export class MatchingConcept {
             const cluster = crypto.randomUUID();
             s.clusters.push({
               cluster,
+              batch: s.manual?.[date] ?? '',
               date,
               tag,
               members: members.map(r => r.request),
@@ -290,6 +302,7 @@ export class MatchingConcept {
   /** Ends a date's run: its clusters become complete and anyone left waiting is unmatched. */
   async finish({ date }: { date: string }) {
     return this.state.change(s => {
+      delete s.manual?.[date];
       for (const c of s.clusters) if (c.date === date && c.status === 'FORMING') c.status = 'COMPLETE';
       for (const r of s.requests)
         if (r.date === date && r.status === 'PENDING') {
@@ -361,7 +374,7 @@ export class MatchingConcept {
    * Each complete cluster of the date becomes GENERATED if any of its requests is placed, otherwise FAILED;
    * its matched requests that were not placed become unmatched (NO_VENUE).
    * Does no planning, and only touches complete clusters, so settling twice changes nothing. */
-  async settle({ date, placed }: { date: string; placed: string }) {
+  async settle({ date, batch, placed }: { date: string; batch: string; placed: string }) {
     let ids: unknown;
     try {
       ids = JSON.parse(placed);
@@ -370,7 +383,7 @@ export class MatchingConcept {
     }
     const seated = new Set(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []);
     return this.state.change(s => {
-      for (const c of s.clusters.filter(c => c.date === date && c.status === 'COMPLETE')) {
+      for (const c of s.clusters.filter(c => c.date === date && (c.batch ?? '') === batch && c.status === 'COMPLETE')) {
         c.status = c.members.some(m => seated.has(m)) ? 'GENERATED' : 'FAILED';
         for (const r of s.requests.filter(
           r => r.cluster === c.cluster && r.status === 'MATCHED' && !seated.has(r.request),
@@ -441,18 +454,20 @@ export class MatchingConcept {
       .map(r => ({ invitee: r.user, request: r.request }));
   }
 
-  /** Complete clusters awaiting a plan, one row per date, as JSON:
+  /** Complete clusters awaiting a plan, one row per date and batch, as JSON:
    * [{ cluster, tag, start, end, areas, members: [{ request, user }] }].
    * `start`/`end` is the cluster's full shared window and `areas` all its shared reachable areas;
    * members are oldest first. */
   async _planning(_: Record<string, never>) {
     const s = await this.state.read(),
       complete = s.clusters.filter(c => c.status === 'COMPLETE');
-    return [...new Set(complete.map(c => c.date))].sort().map(date => ({
+    const batches = new Map(complete.map(c => [JSON.stringify([c.date, c.batch ?? '']), c]));
+    return [...batches.values()].sort((a, b) => a.date.localeCompare(b.date)).map(({ date, batch = '' }) => ({
       date,
+      batch,
       clusters: JSON.stringify(
         complete
-          .filter(c => c.date === date)
+          .filter(c => c.date === date && (c.batch ?? '') === batch)
           .map(c => ({
             cluster: c.cluster,
             tag: c.tag,

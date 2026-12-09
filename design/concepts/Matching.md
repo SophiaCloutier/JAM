@@ -47,10 +47,16 @@ withdraw(user: User, request: Request) : returns (request: Request)
   then
     mark the request withdrawn
     returns request
-openDue(force: Flag) : returns (run: Run)
+openDue(force: Flag, date: String) : returns (run: Run)
+  where date is given and is invalid or not in the future
+  then
+    refuses INVALID_SLOT "Choose a future matching date."
+  where the selected date has no pending requests available for matching
+  then
+    refuses SLOT_UNAVAILABLE "No pending requests or matching has already run."
   where preconditions hold
   then
-    record every due date with pending requests exactly once under a new run; dates already reached become unmatched
+    record a manual batch for the selected date and leave it available for submissions, or close and process each due date when date is empty; due dates already reached become unmatched
     returns run
 form(date: String, stage: String, candidates: String, minScore: Number, limits: String) : returns (date: String, stage: String)
   where preconditions hold
@@ -67,7 +73,7 @@ finish(date: String) : returns (date: String)
   then
     complete the date's forming clusters and mark remaining pending requests unmatched
     returns date
-settle(date: String, placed: String) : returns (date: String)
+settle(date: String, batch: String, placed: String) : returns (date: String)
   where preconditions hold
   then
     mark each complete cluster of the date generated if any of its requests was placed, otherwise failed, and its matched requests that were not placed unmatched for no venue
@@ -107,8 +113,8 @@ _profile(date: String) : one (candidates: String)
   Read every pending request for the date, offering all of its profile interests.
 _completed() : many (cluster: Cluster, area: String, tag: String, start: Number, end: Number, size: Number)
   Read complete clusters awaiting an event.
-_planning() : many (date: String, clusters: String)
-  Read complete clusters awaiting a plan, one row per date, as JSON with each cluster's tag, full shared window, shared reachable areas and members.
+_planning() : many (date: String, batch: String, clusters: String)
+  Read complete clusters awaiting a plan, one row per date and batch, as JSON with each cluster's tag, full shared window, shared reachable areas and members.
 _members(cluster: Cluster) : many (invitee: User, request: Request)
   Read the matched members of a cluster.
 ```

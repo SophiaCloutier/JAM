@@ -193,7 +193,7 @@ function passCutoff(start: number) {
 async function matchWithoutReactions() {
   const matching = new MatchingConcept();
   const { limits } = await new EventGeneratingConcept()._limits({});
-  await matching.openDue({ force: true });
+  await matching.openDue({ force: true, date: '' });
   const { candidates } = await matching._chosen({ date });
   await matching.form({ date, stage: 'chosen', candidates, minScore: 1, limits });
   await matching.finish({ date });
@@ -214,6 +214,31 @@ afterAll(async () => {
 });
 
 describe('matching and planning end to end', () => {
+  test('an admin can match fresh requests for the same date twice', async () => {
+    const day = addDays(date, 1);
+    async function submitGroup(batch: string) {
+      const group: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const cookie = await person(`poster-${batch}-${i}`, ['drawing']);
+        await ok('/requests/submit', request('drawing', day), cookie);
+        group.push(cookie);
+      }
+      return group;
+    }
+    const otherDay = await person('poster-other-day', ['drawing']);
+    await ok('/requests/submit', request('drawing', date), otherDay);
+    const [first] = await submitGroup('first');
+    expect((await call('/admin/run-date', { date: day }, first)).status).toBe(403);
+    await ok('/admin/run-date', { date: day }, await asAdmin());
+    const [firstInvite] = await inbox(first);
+    expect(firstInvite).toBeDefined();
+    expect((await myRequest(otherDay)).status).toBe('PENDING');
+    expect((await call('/admin/run-date', { date: day }, await asAdmin())).status).toBe(409);
+    const [second] = await submitGroup('second');
+    await ok('/admin/run-date', { date: day }, await asAdmin());
+    expect((await inbox(second))[0].event).not.toBe(firstInvite.event);
+    expect((await inbox(first)).map(invite => invite.event)).toEqual([firstInvite.event]);
+  });
   // covers: profile-interest group (related 0.7); NO_MATCH; whole cluster seated; request again; three acceptances
   test('spec scenario: related profile interests complete a group; an unrelated user is asked to choose another date', async () => {
     const a = await person('a', ['drawing', 'painting', 'photography']);
@@ -509,8 +534,8 @@ describe('recovery after a crash', () => {
     const matching = await matchWithoutReactions();
     const events = new EventGeneratingConcept();
     const [{ clusters }] = await matching._planning({});
-    const { plan } = await events.plan({ date, clusters });
-    await matching.settle({ date, placed: (await events._placed({ plan })).placed });
+    const { plan } = await events.plan({ date, batch: '', clusters });
+    await matching.settle({ date, batch: '', placed: (await events._placed({ plan })).placed });
     const [planned] = await events._planned({ plan });
     for (const cookie of cookies) expect(await inbox(cookie)).toHaveLength(0);
 

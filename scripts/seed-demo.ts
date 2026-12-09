@@ -1,10 +1,10 @@
 /** Populate ordinary demo peers through a running app's public API.
  * Does not run matching, respond to invitations, or modify existing accounts.
- * Usage: bun run seed:demo https://jam.mit-sdg.dev
+ * Usage: bun run seed:demo https://jam.mit-sdg.dev [YYYY-MM-DD]
  * Credentials are saved under ignored tmp/ for the operator, never committed.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
-import { addDays, bostonTime, leadDays, localDay } from '../shared/catalog.ts';
+import { addDays, bostonTime, isDay, leadDays, localDay } from '../shared/catalog.ts';
 
 const target = process.argv[2];
 if (!target) throw new Error('Pass the running app origin explicitly.');
@@ -15,7 +15,10 @@ if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 
   throw new Error('Use HTTPS, or http://localhost for local development.');
 const origin = url.origin;
 const batch = crypto.randomUUID().slice(0, 8);
-const date = addDays(localDay(Date.now()), leadDays);
+const earliest = addDays(localDay(Date.now()), leadDays);
+const posterDate = process.argv[3];
+const date = posterDate ?? earliest;
+if (!isDay(date) || date < earliest) throw new Error(`Choose a Boston calendar date on or after ${earliest}.`);
 const password = `Jam-demo-${crypto.randomUUID()}`;
 const groups = [
   { tag: 'guitar', from: '19:00', until: '22:00', location: 'Kendall Square', radius: 1 },
@@ -38,8 +41,9 @@ async function call(path: string, body: object, cookie = '') {
   return response;
 }
 await save();
-for (const group of groups) {
-  for (let i = 1; i <= 4; i++) {
+const posterGroup = { tag: 'guitar', from: '10:00', until: '21:00', location: 'Kendall Square', radius: 3 };
+for (const group of posterDate ? [posterGroup] : groups) {
+  for (let i = 1; i <= (posterDate ? 2 : 4); i++) {
     const email = `demo-${batch}-${group.tag}${i}@example.edu`;
     const account = { email, tag: group.tag, state: 'creating' };
     manifest.accounts.push(account);

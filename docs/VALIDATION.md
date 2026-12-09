@@ -4,7 +4,7 @@
 
 This document preserves earlier implementer/team observations below. No automated tests, browser journeys, Gemini calls, or wikiHow checks were rerun during submission preparation, at the user’s request. The existing beta report of 115 tests is historical evidence, not a new result or evidence about the deployed commit. Demo population creates fixture accounts/requests; it is not a test run.
 
-Before F6, the team should complete the [demo journey](DEMO.md) on the deployed commit, including registration, request validation, matching, acceptance by three users, decline/cancellation, history, keyboard navigation and phone layout. Record the revision, date, observed outcomes and any defects here. Deployment build/status evidence belongs in [DEPLOYMENT.md](DEPLOYMENT.md).
+Before F6, the team should complete the [demo journey](POSTER-DEMO.md) on the deployed commit, including registration, request validation, matching, acceptance by three users, decline/cancellation, history, keyboard navigation and phone layout. Record the revision, date, observed outcomes and any defects here. Deployment build/status evidence belongs in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Historical invitation-slice validation
 

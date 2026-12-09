@@ -5,6 +5,7 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "start": "bun src/main.ts",
+    "start:showcase": "bun scripts/seed-showcase.ts && bun src/main.ts",
     "dev": "vite --host localhost",
     "build": "vite build",
     "test": "bun test",
